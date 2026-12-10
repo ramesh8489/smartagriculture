@@ -1,6 +1,7 @@
-{% load static %}
+{% load static i18n %}
+{% get_current_language as CURRENT_LANG %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ CURRENT_LANG|default:'en'|slice:':2' }}" data-lang="{{ CURRENT_LANG|default:'en'|slice:':2' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -173,6 +174,16 @@
 
       <!-- Right Navigation Actions -->
       <ul class="navbar-nav align-items-lg-center gap-2 mt-3 mt-lg-0">
+        <!-- Language Switch (English / தமிழ்) -->
+        <li class="nav-item">
+          <form method="post" action="{% url 'set_language' %}" class="lang-switch-group" aria-label="Language switch">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" name="language" value="en" class="lang-switch-btn {% if CURRENT_LANG|slice:':2' != 'ta' %}active{% endif %}">EN</button>
+            <button type="submit" name="language" value="ta" class="lang-switch-btn {% if CURRENT_LANG|slice:':2' == 'ta' %}active{% endif %}">தமிழ்</button>
+          </form>
+        </li>
+
         <!-- PWA Install Button -->
         <li class="nav-item">
           <button id="pwaInstallBtn" class="btn btn-sm d-none shadow-sm" type="button">
@@ -209,6 +220,14 @@
       {% else %}
       <!-- Unauthenticated Navigation -->
       <ul class="navbar-nav ms-auto align-items-center gap-2">
+        <li class="nav-item">
+          <form method="post" action="{% url 'set_language' %}" class="lang-switch-group" aria-label="Language switch">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" name="language" value="en" class="lang-switch-btn {% if CURRENT_LANG|slice:':2' != 'ta' %}active{% endif %}">EN</button>
+            <button type="submit" name="language" value="ta" class="lang-switch-btn {% if CURRENT_LANG|slice:':2' == 'ta' %}active{% endif %}">தமிழ்</button>
+          </form>
+        </li>
         <li class="nav-item">
           <a class="nav-link {% if '/login/' in request.path %}active{% endif %}" href="{% url 'farmers:login' %}">
             <i class="bi bi-box-arrow-in-right me-1"></i> Login
@@ -295,6 +314,7 @@
 
 <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/i18n.js' %}"></script>
 <script src="{% static 'js/pwa.js' %}"></script>
 </body>
 </html>

@@ -209,3 +209,31 @@ class EnsureAdminCommandTests(TestCase):
         with patch.dict(os.environ, {}, clear=True):
             call_command("ensure_admin")
             self.assertFalse(Farmer.objects.filter(username="EnvAdmin").exists())
+
+
+class LanguageSwitchTests(TestCase):
+    def test_switch_to_tamil_and_back_to_english(self):
+        client = Client()
+        # Default is English
+        login_resp = client.get(reverse("farmers:login"))
+        self.assertContains(login_resp, 'data-lang="en"')
+        self.assertContains(login_resp, 'name="language" value="ta"')
+
+        # Switch to Tamil via /i18n/setlang/
+        resp_ta = client.post(
+            reverse("set_language"),
+            {"language": "ta", "next": reverse("farmers:login")},
+            follow=True,
+        )
+        self.assertEqual(resp_ta.status_code, 200)
+        self.assertContains(resp_ta, 'data-lang="ta"')
+        self.assertContains(resp_ta, "i18n.js")
+
+        # Switch back to English
+        resp_en = client.post(
+            reverse("set_language"),
+            {"language": "en", "next": reverse("farmers:login")},
+            follow=True,
+        )
+        self.assertEqual(resp_en.status_code, 200)
+        self.assertContains(resp_en, 'data-lang="en"')

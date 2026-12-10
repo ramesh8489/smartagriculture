@@ -6,6 +6,9 @@ from django.conf.urls.static import static
 from apps.dashboard.pwa_views import service_worker_view, manifest_view, OfflineView
 
 urlpatterns = [
+    # Language Switcher (English / Tamil)
+    path("i18n/", include("django.conf.urls.i18n")),
+
     # PWA Endpoints
     path("sw.js", service_worker_view, name="pwa_sw"),
     path("manifest.json", manifest_view, name="pwa_manifest"),

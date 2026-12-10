@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>Analytics</h3>
+  <a href="{% url 'analytics:expense_add' %}" class="btn btn-success">+ Log Expense</a>
+</div>
+<div class="row mb-4">
+  <div class="col-md-3"><div class="card stat-card"><div class="value">₹{{ total_revenue }}</div><div class="label">Total Revenue</div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="value">₹{{ total_expenses }}</div><div class="label">Total Expenses</div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="value">₹{{ total_profit }}</div><div class="label">Profit / Loss</div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="value">{{ total_yield }} kg</div><div class="label">Total Yield</div></div></div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-6">
+    <div class="card p-3">
+      <h6>Yield by Crop (kg)</h6>
+      <canvas id="yieldChart" height="180"></canvas>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card p-3">
+      <h6>Revenue by Crop (₹)</h6>
+      <canvas id="revenueChart" height="180"></canvas>
+    </div>
+  </div>
+</div>
+
+{% if yield_predictions %}
+<div class="card p-3 mb-4">
+  <h6>📈 Predicted Next Yield (based on your harvest history)</h6>
+  <table class="table table-sm mb-0">
+    <thead><tr><th>Crop</th><th>Predicted Yield (kg)</th><th>Method</th><th>Based on</th></tr></thead>
+    <tbody>
+    {% for p in yield_predictions %}
+      <tr><td>{{ p.crop.name }}</td><td><strong>{{ p.predicted_kg }} kg</strong></td>
+          <td class="text-muted small">{{ p.method }}</td><td class="text-muted small">{{ p.history_points }} past harvest(s)</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="row">
+  <div class="col-md-6">
+    <h5>Yield by Crop</h5>
+    <table class="table table-sm bg-white">
+      <thead><tr><th>Crop</th><th>Yield (kg)</th></tr></thead>
+      <tbody>{% for y in yield_by_crop %}<tr><td>{{ y.crop__name }}</td><td>{{ y.total_yield }}</td></tr>
+      {% empty %}<tr><td colspan="2" class="text-muted">No yield data yet.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <div class="col-md-6">
+    <h5>Revenue by Crop</h5>
+    <table class="table table-sm bg-white">
+      <thead><tr><th>Crop</th><th>Revenue (₹)</th></tr></thead>
+      <tbody>{% for r in revenue_by_crop %}<tr><td>{{ r.crop__name }}</td><td>{{ r.total_revenue }}</td></tr>
+      {% empty %}<tr><td colspan="2" class="text-muted">No sales data yet.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const yieldLabels = [{% for y in yield_by_crop %}"{{ y.crop__name|escapejs }}",{% endfor %}];
+const yieldValues = [{% for y in yield_by_crop %}{{ y.total_yield }},{% endfor %}];
+const revenueLabels = [{% for r in revenue_by_crop %}"{{ r.crop__name|escapejs }}",{% endfor %}];
+const revenueValues = [{% for r in revenue_by_crop %}{{ r.total_revenue }},{% endfor %}];
+
+new Chart(document.getElementById('yieldChart'), {
+  type: 'bar',
+  data: { labels: yieldLabels, datasets: [{ label: 'Yield (kg)', data: yieldValues, backgroundColor: '#198754' }] },
+  options: { plugins: { legend: { display: false } } }
+});
+new Chart(document.getElementById('revenueChart'), {
+  type: 'bar',
+  data: { labels: revenueLabels, datasets: [{ label: 'Revenue (₹)', data: revenueValues, backgroundColor: '#0d6efd' }] },
+  options: { plugins: { legend: { display: false } } }
+});
+</script>
+{% endblock %}

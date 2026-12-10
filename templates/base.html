@@ -1,0 +1,300 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart FarmMgmt — Agriculture Management System{% endblock %}</title>
+    
+    <!-- PWA Web App Manifest & Mobile Metadata -->
+    <link rel="manifest" href="{% url 'pwa_manifest' %}">
+    <meta name="theme-color" content="#14532D">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FarmMgmt">
+    <link rel="apple-touch-icon" href="{% static 'icons/pwa/icon-192.png' %}">
+
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 & Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <!-- Custom Design System -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<!-- Top Navigation Bar (#14532D) -->
+<nav class="navbar navbar-expand-lg navbar-dark navbar-farm shadow">
+  <div class="container-fluid px-lg-4">
+    <a class="navbar-brand" href="{% url 'dashboard:home' %}">
+      <span class="brand-icon-box"><i class="bi bi-flower1"></i></span>
+      <span>FarmMgmt</span>
+      <span class="brand-badge ms-1">PRO</span>
+    </a>
+    
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-controls="navMenu" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    
+    <div class="collapse navbar-collapse" id="navMenu">
+      {% if user.is_authenticated %}
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-lg-center">
+        <!-- 1. Dashboard -->
+        <li class="nav-item">
+          <a class="nav-link {% if request.path == '/' or request.resolver_match.app_name == 'dashboard' and request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'dashboard:home' %}">
+            <i class="bi bi-grid-1x2"></i> Dashboard
+          </a>
+        </li>
+
+        <!-- 2. Farm Operations Dropdown -->
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle {% if '/farmers/farms/' in request.path or '/crops/' in request.path or '/irrigation/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-pin-map"></i> Farm Ops
+          </a>
+          <ul class="dropdown-menu shadow">
+            <li>
+              <a class="dropdown-item" href="{% url 'farmers:farm_list' %}">
+                <i class="bi bi-geo-alt"></i> My Farms
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'crops:cycle_list' %}">
+                <i class="bi bi-tree"></i> Crop Cycles
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'irrigation:schedule_list' %}">
+                <i class="bi bi-droplet-half"></i> Irrigation Schedules
+              </a>
+            </li>
+          </ul>
+        </li>
+
+        <!-- 3. Smart Agri & AI Dropdown -->
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle {% if '/disease/' in request.path or '/recommend/' in request.path or '/weather/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-cpu"></i> Smart Agri
+          </a>
+          <ul class="dropdown-menu shadow">
+            <li>
+              <a class="dropdown-item" href="{% url 'disease:scan_new' %}">
+                <i class="bi bi-upc-scan"></i> AI Disease Scan
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'recommendation:form' %}">
+                <i class="bi bi-lightbulb"></i> Crop Recommendation
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'weather:list' %}">
+                <i class="bi bi-cloud-sun"></i> Weather Forecast
+              </a>
+            </li>
+          </ul>
+        </li>
+
+        <!-- 4. Business & Inventory Dropdown -->
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle {% if '/market/' in request.path or '/sales/' in request.path or '/inventory/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-cash-stack"></i> Business Hub
+          </a>
+          <ul class="dropdown-menu shadow">
+            <li>
+              <a class="dropdown-item" href="{% url 'market:price_list' %}">
+                <i class="bi bi-graph-up-arrow"></i> Market Intelligence
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'sales:sale_list' %}">
+                <i class="bi bi-receipt"></i> Sales & Invoices
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'inventory:item_list' %}">
+                <i class="bi bi-boxes"></i> Inventory & Supplies
+              </a>
+            </li>
+          </ul>
+        </li>
+
+        <!-- 5. Analytics & Reports Dropdown -->
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle {% if '/analytics/' in request.path or '/reports/' in request.path or '/farmers/audit-logs/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-bar-chart-line"></i> Analytics & Reports
+          </a>
+          <ul class="dropdown-menu shadow">
+            <li>
+              <a class="dropdown-item" href="{% url 'analytics:dashboard' %}">
+                <i class="bi bi-pie-chart"></i> Farm Analytics
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'reports:home' %}">
+                <i class="bi bi-file-earmark-bar-graph"></i> Export Reports
+              </a>
+            </li>
+            {% if is_officer_user %}
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item" href="{% url 'farmers:audit_logs' %}">
+                <i class="bi bi-shield-check"></i> Audit Activity Logs
+              </a>
+            </li>
+            {% endif %}
+          </ul>
+        </li>
+
+        <!-- 6. Alerts -->
+        <li class="nav-item">
+          <a class="nav-link {% if '/alerts/' in request.path %}active{% endif %}" href="{% url 'alerts:list' %}">
+            <i class="bi bi-bell"></i> Alerts
+            {% if unread_alerts_count > 0 %}
+              <span class="badge bg-danger rounded-pill ms-1 text-white">{{ unread_alerts_count }}</span>
+            {% endif %}
+          </a>
+        </li>
+
+        <!-- 7. Admin (if staff) -->
+        {% if user.is_staff %}
+        <li class="nav-item">
+          <a class="nav-link {% if '/admin/' in request.path or 'admin_home' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'dashboard:admin_home' %}">
+            <i class="bi bi-shield-lock"></i> Admin
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+
+      <!-- Right Navigation Actions -->
+      <ul class="navbar-nav align-items-lg-center gap-2 mt-3 mt-lg-0">
+        <!-- PWA Install Button -->
+        <li class="nav-item">
+          <button id="pwaInstallBtn" class="btn btn-sm d-none shadow-sm" type="button">
+            <i class="bi bi-phone me-1"></i> Install App
+          </button>
+        </li>
+
+        <!-- User Profile Dropdown -->
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle nav-user-badge" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-circle"></i>
+            <span>{{ user.username }}</span>
+            <span class="badge ms-1 small">{{ user.role_label }}</span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end shadow">
+            <li>
+              <a class="dropdown-item" href="{% url 'farmers:profile' %}">
+                <i class="bi bi-person-gear"></i> My Profile
+              </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="{% url 'farmers:logout' %}" class="m-0 p-0">
+                {% csrf_token %}
+                <button class="dropdown-item text-danger" type="submit">
+                  <i class="bi bi-box-arrow-right text-danger"></i> Sign Out
+                </button>
+              </form>
+            </li>
+          </ul>
+        </li>
+      </ul>
+
+      {% else %}
+      <!-- Unauthenticated Navigation -->
+      <ul class="navbar-nav ms-auto align-items-center gap-2">
+        <li class="nav-item">
+          <a class="nav-link {% if '/login/' in request.path %}active{% endif %}" href="{% url 'farmers:login' %}">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Login
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="btn btn-sm px-3 ms-lg-2 fw-semibold text-white" href="{% url 'farmers:register' %}" style="background-color: #22C55E; border-color: #22C55E;">
+            <i class="bi bi-person-plus me-1"></i> Register
+          </a>
+        </li>
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+<!-- Main Container -->
+<main class="app-main-wrapper">
+  <div class="container-xl py-3 py-md-4">
+    <!-- Dismissible Flash Messages -->
+    {% if messages %}
+      <div class="messages-container mb-3">
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm border d-flex align-items-center gap-2" role="alert">
+            {% if message.tags == 'success' %}
+              <i class="bi bi-check-circle-fill fs-5 text-success"></i>
+            {% elif message.tags == 'danger' or message.tags == 'error' %}
+              <i class="bi bi-exclamation-triangle-fill fs-5 text-danger"></i>
+            {% elif message.tags == 'warning' %}
+              <i class="bi bi-exclamation-circle-fill fs-5 text-warning"></i>
+            {% else %}
+              <i class="bi bi-info-circle-fill fs-5 text-info"></i>
+            {% endif %}
+            <div class="flex-grow-1">{{ message }}</div>
+            <button type="button" class="btn-close shadow-none" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Page Content Slot -->
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<!-- Mobile Bottom Navigation (App-like Navigation for Smartphones) -->
+{% if user.is_authenticated %}
+<nav class="mobile-bottom-nav d-md-none" aria-label="Mobile Navigation">
+  <div class="nav-grid">
+    <a href="{% url 'dashboard:home' %}" class="nav-item-link {% if request.path == '/' %}active{% endif %}">
+      <i class="bi bi-grid-1x2"></i>
+      <span>Home</span>
+    </a>
+    <a href="{% url 'crops:cycle_list' %}" class="nav-item-link {% if '/crops/' in request.path %}active{% endif %}">
+      <i class="bi bi-tree"></i>
+      <span>Crops</span>
+    </a>
+    <a href="{% url 'disease:scan_new' %}" class="nav-item-link {% if '/disease/' in request.path %}active{% endif %}">
+      <i class="bi bi-upc-scan"></i>
+      <span>Scan</span>
+    </a>
+    <a href="{% url 'market:price_list' %}" class="nav-item-link {% if '/market/' in request.path %}active{% endif %}">
+      <i class="bi bi-graph-up-arrow"></i>
+      <span>Market</span>
+    </a>
+    <a href="{% url 'alerts:list' %}" class="nav-item-link {% if '/alerts/' in request.path %}active{% endif %}">
+      <i class="bi bi-bell"></i>
+      <span>Alerts</span>
+      {% if unread_alerts_count > 0 %}
+        <span class="badge bg-danger rounded-pill text-white">{{ unread_alerts_count }}</span>
+      {% endif %}
+    </a>
+  </div>
+</nav>
+{% endif %}
+
+<!-- Modern Footer -->
+<footer class="text-center text-muted py-3 border-top mt-auto bg-white">
+  <div class="container-xl d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+    <small class="fw-medium text-secondary">🌾 Smart Agriculture Management System &bull; FarmMgmt</small>
+    <small class="text-secondary">Progressive Web App &bull; Offline Field Ready</small>
+  </div>
+</footer>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/pwa.js' %}"></script>
+</body>
+</html>

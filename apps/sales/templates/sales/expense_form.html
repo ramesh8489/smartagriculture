@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Record Farm Expense | FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{% url 'sales:expense_list' %}" class="text-decoration-none">Expenses</a></li>
+            <li class="breadcrumb-item active">New Expense</li>
+          </ol>
+        </nav>
+        <h2 class="h4 fw-bold text-dark mb-0">Record Farm Expense</h2>
+      </div>
+      <a href="{% url 'sales:expense_list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Expenses
+      </a>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+      <div class="card-body p-4">
+        <form method="post">
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+          <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+              <div>{{ error }}</div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label for="{{ form.category.id_for_label }}" class="form-label fw-semibold">
+              <i class="bi bi-tags text-primary me-1"></i>Expense Category
+            </label>
+            {{ form.category }}
+            {% if form.category.errors %}
+              <div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>
+            {% endif %}
+            <div class="form-text">Choose Seeds, Fertilizer, Labor, Irrigation (Direct) or Transport, Equipment (Overheads).</div>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <label for="{{ form.amount.id_for_label }}" class="form-label fw-semibold">
+                <i class="bi bi-currency-rupee text-danger me-1"></i>Amount (₹)
+              </label>
+              {{ form.amount }}
+              {% if form.amount.errors %}
+                <div class="text-danger small mt-1">{{ form.amount.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label for="{{ form.date.id_for_label }}" class="form-label fw-semibold">
+                <i class="bi bi-calendar-event text-secondary me-1"></i>Date Incurred
+              </label>
+              {{ form.date }}
+              {% if form.date.errors %}
+                <div class="text-danger small mt-1">{{ form.date.errors.0 }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ form.crop.id_for_label }}" class="form-label fw-semibold">
+              <i class="bi bi-flower1 text-success me-1"></i>Associated Crop
+            </label>
+            {{ form.crop }}
+            {% if form.crop.errors %}
+              <div class="text-danger small mt-1">{{ form.crop.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ form.crop_cycle.id_for_label }}" class="form-label fw-semibold">
+              <i class="bi bi-arrow-repeat text-info me-1"></i>Planting Cycle (Optional)
+            </label>
+            {{ form.crop_cycle }}
+            {% if form.crop_cycle.errors %}
+              <div class="text-danger small mt-1">{{ form.crop_cycle.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="{{ form.notes.id_for_label }}" class="form-label fw-semibold">
+              <i class="bi bi-pencil-square text-muted me-1"></i>Notes / Receipt Info
+            </label>
+            {{ form.notes }}
+            {% if form.notes.errors %}
+              <div class="text-danger small mt-1">{{ form.notes.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-success btn-lg fw-bold">
+              <i class="bi bi-check2-circle me-1"></i>Save Expense Record
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

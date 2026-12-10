@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}{% if form.instance.pk %}Edit {{ form.instance.name }}{% else %}Add Inventory Item{% endif %} | FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="mb-3">
+      <a href="{% url 'inventory:item_list' %}" class="text-decoration-none text-muted">
+        <i class="bi bi-arrow-left me-1"></i> Back to Inventory
+      </a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-success text-white py-3">
+        <h4 class="card-title mb-0">
+          <i class="bi bi-box-seam me-2"></i>
+          {% if form.instance.pk %}Edit Inventory Item: {{ form.instance.name }}{% else %}Register New Inventory Input{% endif %}
+        </h4>
+      </div>
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label fw-semibold" for="{{ form.name.id_for_label }}">Item / Brand Name *</label>
+              {{ form.name }}
+              {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="{{ form.category.id_for_label }}">Input Category *</label>
+              {{ form.category }}
+              {% if form.category.errors %}<div class="text-danger small mt-1">{{ form.category.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.crop.id_for_label }}">Dedicated Crop</label>
+              {{ form.crop }}
+              <div class="form-text">Leave blank if this input is used across multiple crops.</div>
+              {% if form.crop.errors %}<div class="text-danger small mt-1">{{ form.crop.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.unit.id_for_label }}">Measurement Unit *</label>
+              {{ form.unit }}
+              {% if form.unit.errors %}<div class="text-danger small mt-1">{{ form.unit.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.minimum_threshold.id_for_label }}">Min Safety Threshold</label>
+              {{ form.minimum_threshold }}
+              <div class="form-text">Triggers low-stock alerts when available stock drops to this level.</div>
+              {% if form.minimum_threshold.errors %}<div class="text-danger small mt-1">{{ form.minimum_threshold.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.reorder_quantity.id_for_label }}">Reorder Quantity Target</label>
+              {{ form.reorder_quantity }}
+              <div class="form-text">Recommended procurement purchase quantity.</div>
+              {% if form.reorder_quantity.errors %}<div class="text-danger small mt-1">{{ form.reorder_quantity.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.unit_cost_estimate.id_for_label }}">Est. Unit Cost (₹)</label>
+              {{ form.unit_cost_estimate }}
+              <div class="form-text">Standard baseline cost per unit in INR.</div>
+              {% if form.unit_cost_estimate.errors %}<div class="text-danger small mt-1">{{ form.unit_cost_estimate.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.preferred_supplier.id_for_label }}">Preferred Supplier / Dealer</label>
+              {{ form.preferred_supplier }}
+              {% if form.preferred_supplier.errors %}<div class="text-danger small mt-1">{{ form.preferred_supplier.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.sku.id_for_label }}">SKU / Batch Code</label>
+              {{ form.sku }}
+              {% if form.sku.errors %}<div class="text-danger small mt-1">{{ form.sku.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.storage_location.id_for_label }}">Storage Location</label>
+              {{ form.storage_location }}
+              {% if form.storage_location.errors %}<div class="text-danger small mt-1">{{ form.storage_location.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold" for="{{ form.description.id_for_label }}">Usage Notes / Storage Instructions</label>
+              {{ form.description }}
+              {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between mt-4">
+            <a href="{% url 'inventory:item_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-success px-4">
+              <i class="bi bi-check-circle me-1"></i> Save Inventory Item
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

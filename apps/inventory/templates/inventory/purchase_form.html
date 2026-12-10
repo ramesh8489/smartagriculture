@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Record Stock Purchase | FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="mb-3">
+      <a href="{% url 'inventory:item_list' %}" class="text-decoration-none text-muted">
+        <i class="bi bi-arrow-left me-1"></i> Back to Inventory
+      </a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-success text-white py-3">
+        <h4 class="card-title mb-0">
+          <i class="bi bi-box-arrow-in-down me-2"></i> Record Inward Stock Purchase
+        </h4>
+        <small class="text-white-50">Adds verified stock into inventory and integrates with Farm Expenses.</small>
+      </div>
+      <div class="card-body p-4">
+        <form method="post" novalidate id="purchaseForm">
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.item.id_for_label }}">Select Inventory Item *</label>
+              {{ form.item }}
+              {% if form.item.errors %}<div class="text-danger small mt-1">{{ form.item.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.supplier.id_for_label }}">Supplier / Dealer</label>
+              {{ form.supplier }}
+              {% if form.supplier.errors %}<div class="text-danger small mt-1">{{ form.supplier.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="{{ form.quantity.id_for_label }}">Inward Quantity *</label>
+              {{ form.quantity }}
+              {% if form.quantity.errors %}<div class="text-danger small mt-1">{{ form.quantity.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="{{ form.unit_price.id_for_label }}">Unit Rate / Cost (₹) *</label>
+              {{ form.unit_price }}
+              {% if form.unit_price.errors %}<div class="text-danger small mt-1">{{ form.unit_price.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="{{ form.date.id_for_label }}">Purchase Date *</label>
+              {{ form.date }}
+              {% if form.date.errors %}<div class="text-danger small mt-1">{{ form.date.errors }}</div>{% endif %}
+            </div>
+
+            <!-- Computed Procurement Summary Banner -->
+            <div class="col-12">
+              <div class="p-3 bg-light rounded d-flex justify-content-between align-items-center border">
+                <div>
+                  <span class="text-muted small text-uppercase fw-semibold d-block">Computed Procurement Amount</span>
+                  <span class="small text-muted">Quantity &times; Unit Rate</span>
+                </div>
+                <div>
+                  <h3 class="mb-0 fw-bold text-success" id="computedTotal">₹0.00</h3>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="{{ form.invoice_number.id_for_label }}">Invoice / Challan #</label>
+              {{ form.invoice_number }}
+              {% if form.invoice_number.errors %}<div class="text-danger small mt-1">{{ form.invoice_number.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="{{ form.batch_number.id_for_label }}">Mfg Batch / Lot #</label>
+              {{ form.batch_number }}
+              {% if form.batch_number.errors %}<div class="text-danger small mt-1">{{ form.batch_number.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="{{ form.expiry_date.id_for_label }}">Expiry Date</label>
+              {{ form.expiry_date }}
+              <div class="form-text">For perishable seeds & chemicals.</div>
+              {% if form.expiry_date.errors %}<div class="text-danger small mt-1">{{ form.expiry_date.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.crop.id_for_label }}">Allocate to Crop (Optional)</label>
+              {{ form.crop }}
+              {% if form.crop.errors %}<div class="text-danger small mt-1">{{ form.crop.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.crop_cycle.id_for_label }}">Allocate to Crop Cycle (Optional)</label>
+              {{ form.crop_cycle }}
+              {% if form.crop_cycle.errors %}<div class="text-danger small mt-1">{{ form.crop_cycle.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold" for="{{ form.purpose.id_for_label }}">Procurement Purpose</label>
+              {{ form.purpose }}
+              {% if form.purpose.errors %}<div class="text-danger small mt-1">{{ form.purpose.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-12">
+              <div class="form-check p-3 bg-success-subtle rounded border border-success-subtle">
+                {{ form.auto_record_expense }}
+                <label class="form-check-label fw-semibold text-dark" for="{{ form.auto_record_expense.id_for_label }}">
+                  <i class="bi bi-wallet2 text-success me-1"></i>
+                  Automatically record this purchase as a farm expense in Financial Analytics
+                </label>
+                <div class="small text-muted ms-4">
+                  Synchronizes purchase cost with the farm P&L ledger under seeds, fertilizer, pesticide, or supplies.
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold" for="{{ form.notes.id_for_label }}">Additional Notes</label>
+              {{ form.notes }}
+              {% if form.notes.errors %}<div class="text-danger small mt-1">{{ form.notes.errors }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between mt-4">
+            <a href="{% url 'inventory:item_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-success px-4">
+              <i class="bi bi-check-circle me-1"></i> Confirm & Add Stock
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const qtyInput = document.getElementById("id_quantity");
+  const priceInput = document.getElementById("id_unit_price");
+  const totalDisplay = document.getElementById("computedTotal");
+
+  function updateTotal() {
+    const qty = parseFloat(qtyInput ? qtyInput.value : 0) || 0;
+    const price = parseFloat(priceInput ? priceInput.value : 0) || 0;
+    const total = qty * price;
+    if (totalDisplay) {
+      totalDisplay.innerText = "₹" + total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+  }
+
+  if (qtyInput) qtyInput.addEventListener("input", updateTotal);
+  if (priceInput) priceInput.addEventListener("input", updateTotal);
+  updateTotal();
+});
+</script>
+{% endblock %}

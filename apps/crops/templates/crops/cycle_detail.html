@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+{% block title %}{{ cycle.crop.name }} @ {{ cycle.farm.name }} | Crop Lifecycle{% endblock %}
+
+{% block content %}
+<!-- Top Header & Status Banner -->
+<div class="card shadow-sm mb-4">
+  <div class="card-body p-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h3 class="fw-bold mb-0">🌱 {{ cycle.crop.name }}</h3>
+          <span class="badge bg-success-subtle text-success border border-success-subtle fs-6">
+            {{ cycle.get_status_display }}
+          </span>
+          <span class="badge bg-light text-muted border text-capitalize">
+            {{ cycle.crop.get_category_display }}
+          </span>
+        </div>
+        <p class="text-muted mb-0">
+          <i class="bi bi-geo-alt text-success me-1"></i><strong>{{ cycle.farm.name }}</strong> ({{ cycle.area_planted_acres }} acres planted of {{ cycle.farm.area_in_acres }} ac total) &bull; Soil: <span class="text-capitalize">{{ cycle.farm.get_soil_type_display }}</span>
+        </p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'inventory:issue_create' %}?cycle={{ cycle.pk }}" class="btn btn-outline-success btn-sm shadow-sm">
+          <i class="bi bi-box-arrow-up-right me-1"></i> Apply Input / Stock
+        </a>
+        <a href="{% url 'crops:farm_rotation' cycle.farm.pk %}" class="btn btn-outline-info text-dark btn-sm shadow-sm">
+          <i class="bi bi-arrow-repeat me-1"></i> Farm Rotation
+        </a>
+        <a href="{% url 'crops:cycle_edit' cycle.pk %}" class="btn btn-outline-secondary btn-sm shadow-sm">
+          <i class="bi bi-pencil me-1"></i> Edit Cycle
+        </a>
+        <a href="{% url 'crops:cycle_list' %}" class="btn btn-outline-dark btn-sm shadow-sm">
+          &larr; All Cycles
+        </a>
+      </div>
+    </div>
+
+    <hr class="my-3">
+
+    <!-- KPI Metrics Row -->
+    <div class="row g-3 text-center">
+      <div class="col-6 col-md-3">
+        <span class="text-muted small d-block">Sowing Date</span>
+        <strong class="fs-6">{{ cycle.effective_sowing_date }}</strong>
+        <small class="text-muted d-block">{% if cycle.actual_sowing_date %}Actual{% else %}Planned{% endif %}</small>
+      </div>
+      <div class="col-6 col-md-3">
+        <span class="text-muted small d-block">Expected Harvest</span>
+        <strong class="fs-6">{{ cycle.expected_harvest_date|default:"-" }}</strong>
+        {% if cycle.days_until_harvest is not None %}
+          <small class="{% if cycle.days_until_harvest < 0 %}text-danger fw-bold{% elif cycle.days_until_harvest <= 7 %}text-warning fw-bold{% else %}text-muted{% endif %} d-block">
+            {% if cycle.days_until_harvest < 0 %}Past Due by {{ cycle.days_until_harvest|stringformat:"d"|slice:"1:" }}d{% else %}{{ cycle.days_until_harvest }} days remaining{% endif %}
+          </small>
+        {% endif %}
+      </div>
+      <div class="col-6 col-md-3">
+        <span class="text-muted small d-block">Days in Field</span>
+        <strong class="fs-6 text-success">{{ cycle.days_in_field }} days</strong>
+        <small class="text-muted d-block">Avg duration: {{ cycle.crop.average_duration_days }}d</small>
+      </div>
+      <div class="col-6 col-md-3">
+        <span class="text-muted small d-block">Harvested Yield</span>
+        <strong class="fs-6 text-primary">{{ cycle.yield_quantity_kg|default:"Pending" }} {% if cycle.yield_quantity_kg %}kg{% endif %}</strong>
+        <small class="text-muted d-block">Status: {{ cycle.status }}</small>
+      </div>
+    </div>
+
+    {% if cycle.notes %}
+    <div class="alert alert-light border mt-3 mb-0 py-2 small">
+      <strong>Notes:</strong> {{ cycle.notes }}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Growth Stages Section -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-bezier2 text-success me-2"></i>Crop Growth Stages & Milestones</h5>
+      <small class="text-muted">Track chronological physiological development from seed to harvest.</small>
+    </div>
+    <span class="badge bg-success-subtle text-success fs-6 border border-success-subtle">{{ stages_progress }}% Completed</span>
+  </div>
+  <div class="card-body">
+    <!-- Progress Bar -->
+    <div class="progress mb-4" style="height: 10px;">
+      <div class="progress-bar bg-success" role="progressbar" style="width: {{ stages_progress }}%;"></div>
+    </div>
+
+    <!-- Stages Timeline List -->
+    <div class="list-group list-group-flush">
+      {% for stage in stages %}
+      <div class="list-group-item px-0 py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+        <div class="d-flex align-items-center gap-3">
+          <form method="post" action="{% url 'crops:stage_toggle' stage.pk %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm {% if stage.is_completed %}btn-success{% else %}btn-outline-secondary{% endif %} rounded-circle p-2" title="Click to toggle status">
+              <i class="bi {% if stage.is_completed %}bi-check-lg{% else %}bi-circle{% endif %}"></i>
+            </button>
+          </form>
+          <div>
+            <h6 class="mb-1 fw-bold {% if stage.is_completed %}text-muted text-decoration-line-through{% else %}text-dark{% endif %}">
+              Stage {{ stage.stage_order }}: {{ stage.stage_name }}
+            </h6>
+            <div class="text-muted small">
+              <i class="bi bi-calendar-range me-1"></i>
+              {% if stage.start_date %}{{ stage.start_date }}{% endif %}
+              {% if stage.estimated_end_date %} &rarr; {{ stage.estimated_end_date }} (Est.){% endif %}
+              {% if stage.is_completed and stage.actual_end_date %} &bull; <span class="text-success fw-semibold">Completed: {{ stage.actual_end_date }}</span>{% endif %}
+            </div>
+            {% if stage.notes %}<small class="text-muted d-block mt-1">{{ stage.notes }}</small>{% endif %}
+          </div>
+        </div>
+        <div>
+          {% if stage.is_completed %}
+            <span class="badge bg-success-subtle text-success border border-success-subtle">Completed</span>
+          {% else %}
+            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">In Progress</span>
+          {% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="text-center py-4 text-muted">
+        <p class="mb-0">No growth stages defined for this cycle.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Cultivation Tasks & Upcoming Reminders Section -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-list-check text-warning me-2"></i>Cultivation Tasks & Reminders</h5>
+      <small class="text-muted">Field operations, weeding, sprays, and agronomic management.</small>
+    </div>
+    <button class="btn btn-sm btn-outline-success" type="button" data-bs-toggle="collapse" data-bs-target="#addTaskCollapse">
+      <i class="bi bi-plus-lg me-1"></i> Add Task
+    </button>
+  </div>
+
+  <!-- Collapsible Add Task Form -->
+  <div class="collapse border-bottom bg-light p-3" id="addTaskCollapse">
+    <h6 class="fw-bold mb-2">New Cultivation Task</h6>
+    <form method="post" action="{% url 'crops:task_add' cycle.pk %}">
+      {% csrf_token %}
+      <div class="row g-2 mb-2">
+        <div class="col-md-5">
+          <label class="form-label small fw-semibold">Task Title</label>
+          {{ task_form.title }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Type</label>
+          {{ task_form.task_type }}
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Due Date</label>
+          {{ task_form.due_date }}
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Priority</label>
+          {{ task_form.priority }}
+        </div>
+      </div>
+      <div class="mb-2">
+        <label class="form-label small fw-semibold">Notes (Optional)</label>
+        {{ task_form.notes }}
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#addTaskCollapse">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-success">Save Task</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card-body p-0">
+    <!-- Pending Tasks -->
+    <div class="list-group list-group-flush">
+      {% for task in pending_tasks %}
+      <div class="list-group-item p-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 task-item {% if task.is_overdue %}border-danger{% elif task.priority == 'high' or task.priority == 'critical' %}border-warning{% endif %}">
+        <div class="d-flex align-items-start gap-3">
+          <form method="post" action="{% url 'crops:task_toggle' task.pk %}" class="d-inline mt-1">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-success rounded-circle p-1" title="Mark Done">
+              <i class="bi bi-check"></i>
+            </button>
+          </form>
+          <div>
+            <div class="fw-semibold text-dark">{{ task.title }}</div>
+            <div class="text-muted small">
+              <span class="badge bg-light text-muted border me-1">{{ task.get_task_type_display }}</span>
+              <i class="bi bi-calendar3 me-1"></i>Due: <strong>{{ task.due_date }}</strong>
+              {% if task.is_overdue %}
+                <span class="badge bg-danger-subtle text-danger ms-1">Overdue</span>
+              {% elif task.days_remaining <= 3 %}
+                <span class="badge bg-warning-subtle text-warning-emphasis ms-1">{{ task.days_remaining }}d left</span>
+              {% endif %}
+            </div>
+            {% if task.notes %}<small class="text-muted d-block mt-1">{{ task.notes }}</small>{% endif %}
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          {% if task.priority == 'critical' %}
+            <span class="badge bg-danger">Critical</span>
+          {% elif task.priority == 'high' %}
+            <span class="badge bg-warning text-dark">High</span>
+          {% elif task.priority == 'medium' %}
+            <span class="badge bg-primary-subtle text-primary border">Medium</span>
+          {% else %}
+            <span class="badge bg-light text-muted border">Low</span>
+          {% endif %}
+          <form method="post" action="{% url 'crops:task_delete' task.pk %}" class="d-inline" onsubmit="return confirm('Delete this task?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger border-0"><i class="bi bi-trash"></i></button>
+          </form>
+        </div>
+      </div>
+      {% empty %}
+      <div class="text-center py-4 text-muted">
+        <i class="bi bi-check2-circle text-success fs-3 d-block mb-1"></i>
+        <span>No pending cultivation tasks for this crop cycle.</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Completed Tasks Accordion -->
+    {% if completed_tasks %}
+    <div class="accordion accordion-flush" id="completedAccordion">
+      <div class="accordion-item">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed py-2 small bg-light text-muted" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCompleted">
+            View {{ completed_tasks|length }} Completed Task{{ completed_tasks|length|pluralize }}
+          </button>
+        </h2>
+        <div id="collapseCompleted" class="accordion-collapse collapse">
+          <div class="list-group list-group-flush">
+            {% for task in completed_tasks %}
+            <div class="list-group-item p-3 d-flex justify-content-between align-items-center opacity-75">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-check-circle-fill text-success"></i>
+                <span class="text-decoration-line-through text-muted">{{ task.title }}</span>
+                <small class="text-muted">({{ task.get_task_type_display }}) &bull; Completed: {{ task.completed_date }}</small>
+              </div>
+              <form method="post" action="{% url 'crops:task_toggle' task.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Reopen Task">Reopen</button>
+              </form>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Fertilizer & Pesticide Input Application History -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-droplet-half text-primary me-2"></i>Fertilizer & Pesticide Application History</h5>
+      <small class="text-muted">Log inputs, dosage, chemical names, and cost tracking.</small>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-light text-dark border">Total Spent: ₹{{ total_input_cost|floatformat:2 }}</span>
+      <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#addInputCollapse">
+        <i class="bi bi-plus-lg me-1"></i> Log Input
+      </button>
+    </div>
+  </div>
+
+  <!-- Collapsible Add Input Form -->
+  <div class="collapse border-bottom bg-light p-3" id="addInputCollapse">
+    <h6 class="fw-bold mb-2">Log Fertilizer / Pesticide Application</h6>
+    <form method="post" action="{% url 'crops:input_add' cycle.pk %}">
+      {% csrf_token %}
+      <div class="row g-2 mb-2">
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Input Type</label>
+          {{ input_form.application_type }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Product Name</label>
+          {{ input_form.product_name }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Dosage / Acre</label>
+          {{ input_form.dosage_per_acre }}
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Date</label>
+          {{ input_form.application_date }}
+        </div>
+      </div>
+      <div class="row g-2 mb-2">
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Total Quantity</label>
+          {{ input_form.total_quantity }}
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Unit</label>
+          {{ input_form.unit }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Target / Purpose</label>
+          {{ input_form.target_purpose }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Total Cost (₹)</label>
+          {{ input_form.cost }}
+        </div>
+      </div>
+      <div class="mb-2">
+        <label class="form-label small fw-semibold">Notes (Optional)</label>
+        {{ input_form.notes }}
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#addInputCollapse">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary">Save Application</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Date</th>
+          <th>Type</th>
+          <th>Product Name</th>
+          <th>Dosage / Acre</th>
+          <th>Total Used</th>
+          <th>Target Purpose</th>
+          <th>Cost (₹)</th>
+          <th class="text-end"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in inputs %}
+        <tr>
+          <td>{{ item.application_date }}</td>
+          <td>
+            <span class="badge {% if item.application_type == 'fertilizer' %}bg-primary-subtle text-primary border{% elif item.application_type == 'pesticide' %}bg-danger-subtle text-danger border{% else %}bg-success-subtle text-success border{% endif %}">
+              {{ item.get_application_type_display }}
+            </span>
+          </td>
+          <td class="fw-semibold">{{ item.product_name }}</td>
+          <td>{{ item.dosage_per_acre|default:"-" }}</td>
+          <td>{{ item.total_quantity }} {{ item.unit }}</td>
+          <td>{{ item.target_purpose|default:"-" }}</td>
+          <td class="fw-bold">₹{{ item.cost|floatformat:2 }}</td>
+          <td class="text-end">
+            <form method="post" action="{% url 'crops:input_delete' item.pk %}" class="d-inline" onsubmit="return confirm('Delete this application record?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-danger border-0"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="text-center py-4 text-muted">
+            No fertilizer or pesticide applications recorded for this cycle yet.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Crop Rotation Timeline on this Farm -->
+{% if farm_history %}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0">
+      <i class="bi bi-arrow-repeat text-info me-2"></i>Crop Rotation Context on {{ cycle.farm.name }}
+    </h6>
+    <a href="{% url 'crops:farm_rotation' cycle.farm.pk %}" class="btn btn-sm btn-outline-info text-dark">
+      View Full Rotation Analysis &rarr;
+    </a>
+  </div>
+  <div class="card-body p-3">
+    <div class="row g-2">
+      {% for hist in farm_history %}
+      <div class="col-md-4">
+        <div class="border rounded p-2 bg-light">
+          <div class="fw-semibold">🌱 {{ hist.crop.name }}</div>
+          <div class="text-muted small">
+            Sown: {{ hist.effective_sowing_date }} &bull; Status: <span class="badge bg-secondary-subtle text-secondary">{{ hist.get_status_display }}</span>
+          </div>
+          {% if hist.yield_quantity_kg %}<small class="text-success fw-semibold">Yield: {{ hist.yield_quantity_kg }} kg</small>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

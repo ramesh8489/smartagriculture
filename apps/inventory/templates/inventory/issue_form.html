@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Issue Stock to Field | FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="mb-3">
+      <a href="{% url 'inventory:item_list' %}" class="text-decoration-none text-muted">
+        <i class="bi bi-arrow-left me-1"></i> Back to Inventory
+      </a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-primary text-white py-3">
+        <h4 class="card-title mb-0">
+          <i class="bi bi-box-arrow-up-right me-2"></i> Issue Stock for Field / Crop Consumption
+        </h4>
+        <small class="text-white-50">Deducts verified inventory and allocates usage to fields or active planting cycles.</small>
+      </div>
+      <div class="card-body p-4">
+        <form method="post" novalidate id="issueForm">
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-md-7">
+              <label class="form-label fw-semibold" for="{{ form.item.id_for_label }}">Select Inventory Item to Issue *</label>
+              {{ form.item }}
+              {% if form.item.errors %}<div class="text-danger small mt-1">{{ form.item.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-5">
+              <label class="form-label fw-semibold" for="{{ form.quantity.id_for_label }}">Quantity to Issue *</label>
+              {{ form.quantity }}
+              {% if form.quantity.errors %}<div class="text-danger small mt-1">{{ form.quantity.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.date.id_for_label }}">Issue / Application Date *</label>
+              {{ form.date }}
+              {% if form.date.errors %}<div class="text-danger small mt-1">{{ form.date.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.farm.id_for_label }}">Farm / Field (Optional)</label>
+              {{ form.farm }}
+              {% if form.farm.errors %}<div class="text-danger small mt-1">{{ form.farm.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.crop.id_for_label }}">Crop (Optional)</label>
+              {{ form.crop }}
+              {% if form.crop.errors %}<div class="text-danger small mt-1">{{ form.crop.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.crop_cycle.id_for_label }}">Active Crop Cycle (Optional)</label>
+              {{ form.crop_cycle }}
+              <div class="form-text">Associates input consumption with the specific harvest cycle.</div>
+              {% if form.crop_cycle.errors %}<div class="text-danger small mt-1">{{ form.crop_cycle.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold" for="{{ form.purpose.id_for_label }}">Purpose / Operation</label>
+              {{ form.purpose }}
+              <div class="form-text">e.g., Sowing Kharif 2026, Basal dose fertilizer application, Foliar spray.</div>
+              {% if form.purpose.errors %}<div class="text-danger small mt-1">{{ form.purpose.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold" for="{{ form.notes.id_for_label }}">Field Notes / Observations</label>
+              {{ form.notes }}
+              {% if form.notes.errors %}<div class="text-danger small mt-1">{{ form.notes.errors }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between mt-4">
+            <a href="{% url 'inventory:item_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-check-circle me-1"></i> Confirm & Issue Stock
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

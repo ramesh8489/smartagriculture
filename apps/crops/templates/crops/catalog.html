@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Crop Catalog{% endblock %}
+{% block content %}
+<h3 class="mb-3">Crop Catalog</h3>
+<div class="row">
+  {% for crop in crops %}
+  <div class="col-md-3 mb-3">
+    <div class="card p-3">
+      <h6>{{ crop.name }}</h6>
+      <p class="small text-muted mb-1">{{ crop.get_category_display }} · {{ crop.season }}</p>
+      <p class="small">Duration: {{ crop.average_duration_days }} days</p>
+      <a href="{% url 'crops:crop_detail' crop.pk %}" class="btn btn-sm btn-outline-success">Details</a>
+    </div>
+  </div>
+  {% empty %}<p class="text-muted">No crops in the catalog yet — add some via the admin panel.</p>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Delete Crop Cycle{% endblock %}
+{% block content %}
+<div class="card p-4">
+  <h4>Delete this crop cycle ({{ object.crop.name }})?</h4>
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Yes, Delete</button>
+    <a href="{% url 'crops:cycle_list' %}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

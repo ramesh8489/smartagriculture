@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<div class="card p-4">
+  <h3>{{ farmer.get_full_name|default:farmer.username }}</h3>
+  <p class="text-muted">{{ farmer.email }} · {{ farmer.phone_number }}</p>
+  <ul class="list-unstyled">
+    <li><strong>District:</strong> {{ farmer.district|default:"-" }}</li>
+    <li><strong>State:</strong> {{ farmer.state|default:"-" }}</li>
+    <li><strong>Total Farms:</strong> {{ farmer.total_farms }}</li>
+    <li><strong>Total Land:</strong> {{ farmer.total_land_area }} acres</li>
+  </ul>
+  <a href="{% url 'farmers:profile_edit' %}" class="btn btn-outline-success">Edit Profile</a>
+</div>
+{% endblock %}

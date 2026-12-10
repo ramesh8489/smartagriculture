@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Record Harvest Sale | FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{% url 'sales:sale_list' %}" class="text-decoration-none">Sales</a></li>
+            <li class="breadcrumb-item active">Record Sale</li>
+          </ol>
+        </nav>
+        <h2 class="h4 fw-bold text-dark mb-0">Record Harvest Crop Sale</h2>
+      </div>
+      <a href="{% url 'sales:sale_list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back
+      </a>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+      <div class="card-body p-4">
+        <form method="post" id="saleForm">
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+          <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+              <div>{{ error }}</div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <!-- Buyer Row with Add Customer button -->
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label for="{{ form.buyer.id_for_label }}" class="form-label fw-semibold mb-0">
+                <i class="bi bi-person text-success me-1"></i>Customer / Buyer
+              </label>
+              <a href="{% url 'sales:buyer_add' %}" class="small text-success text-decoration-none" target="_blank">
+                + New Customer
+              </a>
+            </div>
+            {{ form.buyer }}
+            {% if form.buyer.errors %}
+              <div class="text-danger small mt-1">{{ form.buyer.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <!-- Crop & Planting Cycle -->
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <label for="{{ form.crop.id_for_label }}" class="form-label fw-semibold">
+                <i class="bi bi-flower1 text-success me-1"></i>Crop
+              </label>
+              {{ form.crop }}
+              {% if form.crop.errors %}
+                <div class="text-danger small mt-1">{{ form.crop.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label for="{{ form.crop_cycle.id_for_label }}" class="form-label fw-semibold">
+                <i class="bi bi-arrow-repeat text-info me-1"></i>Linked Planting Cycle
+              </label>
+              {{ form.crop_cycle }}
+              {% if form.crop_cycle.errors %}
+                <div class="text-danger small mt-1">{{ form.crop_cycle.errors.0 }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Quantity & Price -->
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <label for="{{ form.quantity_kg.id_for_label }}" class="form-label fw-semibold">
+                <i class="bi bi-box-seam text-primary me-1"></i>Quantity Sold (kg)
+              </label>
+              {{ form.quantity_kg }}
+              {% if form.quantity_kg.errors %}
+                <div class="text-danger small mt-1">{{ form.quantity_kg.errors.0 }}</div>
+              {% endif %}
+              <div class="form-text" id="quintalConversion">Approx: 0.00 quintals</div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="{{ form.price_per_kg.id_for_label }}" class="form-label fw-semibold">
+                <i class="bi bi-currency-rupee text-success me-1"></i>Price per kg (₹)
+              </label>
+              {{ form.price_per_kg }}
+              {% if form.price_per_kg.errors %}
+                <div class="text-danger small mt-1">{{ form.price_per_kg.errors.0 }}</div>
+              {% endif %}
+              <div class="form-text" id="quintalPriceConversion">Approx: ₹0.00 / quintal</div>
+            </div>
+          </div>
+
+          <!-- Discount & Paid -->
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <label for="{{ form.discount_amount.id_for_label }}" class="form-label fw-semibold">
+                <i class="bi bi-tag text-warning me-1"></i>Discount Allowed (₹)
+              </label>
+              {{ form.discount_amount }}
+              {% if form.discount_amount.errors %}
+                <div class="text-danger small mt-1">{{ form.discount_amount.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label for="{{ form.amount_paid.id_for_label }}" class="form-label fw-semibold">
+                <i class="bi bi-cash text-success me-1"></i>Amount Collected / Paid (₹)
+              </label>
+              {{ form.amount_paid }}
+              {% if form.amount_paid.errors %}
+                <div class="text-danger small mt-1">{{ form.amount_paid.errors.0 }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Dynamic Live Totals Calculation Box -->
+          <div class="card bg-light border-0 p-3 mb-3">
+            <div class="d-flex justify-content-between small text-muted mb-1">
+              <span>Gross Subtotal:</span>
+              <span id="calcSubtotal">₹0.00</span>
+            </div>
+            <div class="d-flex justify-content-between small text-danger mb-1">
+              <span>Less Discount:</span>
+              <span id="calcDiscount">-₹0.00</span>
+            </div>
+            <div class="d-flex justify-content-between fw-bold text-dark fs-6 border-top pt-2 mb-1">
+              <span>Net Invoice Amount:</span>
+              <span id="calcTotal" class="text-success">₹0.00</span>
+            </div>
+            <div class="d-flex justify-content-between small fw-semibold text-muted">
+              <span>Balance Receivable:</span>
+              <span id="calcBalance">₹0.00</span>
+            </div>
+          </div>
+
+          <!-- Date & Notes -->
+          <div class="mb-3">
+            <label for="{{ form.sale_date.id_for_label }}" class="form-label fw-semibold">
+              <i class="bi bi-calendar-event text-secondary me-1"></i>Transaction Date
+            </label>
+            {{ form.sale_date }}
+            {% if form.sale_date.errors %}
+              <div class="text-danger small mt-1">{{ form.sale_date.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="{{ form.notes.id_for_label }}" class="form-label fw-semibold">
+              <i class="bi bi-pencil-square text-muted me-1"></i>Invoice Notes / Payment Terms
+            </label>
+            {{ form.notes }}
+            {% if form.notes.errors %}
+              <div class="text-danger small mt-1">{{ form.notes.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-success btn-lg fw-bold">
+              <i class="bi bi-check2-circle me-1"></i>Save Sale & Generate Tax Invoice
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // Dynamic live subtotal, discount, total and balance calculations
+  const qtyInput = document.getElementById('{{ form.quantity_kg.id_for_label }}');
+  const priceInput = document.getElementById('{{ form.price_per_kg.id_for_label }}');
+  const discountInput = document.getElementById('{{ form.discount_amount.id_for_label }}');
+  const paidInput = document.getElementById('{{ form.amount_paid.id_for_label }}');
+
+  const calcSubtotal = document.getElementById('calcSubtotal');
+  const calcDiscount = document.getElementById('calcDiscount');
+  const calcTotal = document.getElementById('calcTotal');
+  const calcBalance = document.getElementById('calcBalance');
+  const quintalConv = document.getElementById('quintalConversion');
+  const quintalPriceConv = document.getElementById('quintalPriceConversion');
+
+  function updateTotals() {
+    const qty = parseFloat(qtyInput?.value) || 0;
+    const price = parseFloat(priceInput?.value) || 0;
+    const disc = parseFloat(discountInput?.value) || 0;
+    const paid = parseFloat(paidInput?.value) || 0;
+
+    const subtotal = qty * price;
+    const total = Math.max(0, subtotal - disc);
+    const balance = Math.max(0, total - paid);
+
+    if (calcSubtotal) calcSubtotal.textContent = '₹' + subtotal.toFixed(2);
+    if (calcDiscount) calcDiscount.textContent = '-₹' + disc.toFixed(2);
+    if (calcTotal) calcTotal.textContent = '₹' + total.toFixed(2);
+    if (calcBalance) calcBalance.textContent = '₹' + balance.toFixed(2);
+
+    if (quintalConv) quintalConv.textContent = 'Approx: ' + (qty / 100).toFixed(2) + ' quintals';
+    if (quintalPriceConv) quintalPriceConv.textContent = 'Approx: ₹' + (price * 100).toFixed(2) + ' / quintal';
+  }
+
+  [qtyInput, priceInput, discountInput, paidInput].forEach(el => {
+    if (el) el.addEventListener('input', updateTotals);
+  });
+  updateTotals();
+</script>
+{% endblock %}

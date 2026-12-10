@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Manual Water Usage Records | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">📊 Water Usage Records & Irrigation Log History</h3>
+    <p class="text-muted mb-0 small">
+      Chronological audit trail of manual water applications, durations, and volume accounting.
+    </p>
+  </div>
+  <div>
+    <a href="{% url 'irrigation:schedule_list' %}" class="btn btn-outline-dark btn-sm shadow-sm">
+      &larr; Back to Irrigation Schedules
+    </a>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">
+    <div class="card stat-card shadow-sm h-100">
+      <span class="label">Total Water Consumed</span>
+      <div class="value text-primary">{{ total_water_liters|floatformat:0 }} <span class="fs-6 fw-normal text-muted">L</span></div>
+      <div class="sub-metric text-muted small"><i class="bi bi-droplet-fill text-primary me-1"></i>Cumulative volume</div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="card stat-card shadow-sm h-100">
+      <span class="label">Avg Session Volume</span>
+      <div class="value text-info">{{ avg_water_liters|floatformat:0 }} <span class="fs-6 fw-normal text-muted">L</span></div>
+      <div class="sub-metric text-muted small"><i class="bi bi-calculator me-1"></i>Per irrigation run</div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="card stat-card shadow-sm h-100">
+      <span class="label">Total Sessions Logged</span>
+      <div class="value text-success">{{ total_sessions }}</div>
+      <div class="sub-metric text-muted small"><i class="bi bi-clock-history me-1"></i>Completed watering events</div>
+    </div>
+  </div>
+</div>
+
+<!-- History Log Table -->
+<div class="card shadow-sm mb-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Date</th>
+          <th>Crop Cycle</th>
+          <th>Farm Location</th>
+          <th>Irrigation Method</th>
+          <th>Water Used (Liters)</th>
+          <th>Duration</th>
+          <th>Notes / Pressure</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td><strong>{{ log.irrigated_on }}</strong></td>
+          <td>
+            🌱 {{ log.schedule.crop_cycle.crop.name }}
+            <small class="text-muted d-block">Status: {{ log.schedule.crop_cycle.get_status_display }}</small>
+          </td>
+          <td>{{ log.schedule.crop_cycle.farm.name }}</td>
+          <td>
+            <span class="badge bg-light text-muted border text-capitalize">
+              {{ log.schedule.get_method_display }}
+            </span>
+          </td>
+          <td><strong class="text-primary">{{ log.water_used_liters }} L</strong></td>
+          <td>
+            {% if log.duration_minutes %}
+              {{ log.duration_minutes }} mins
+            {% else %}
+              <span class="text-muted">-</span>
+            {% endif %}
+          </td>
+          <td>{{ log.notes|default:"-" }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="text-center py-5 text-muted">
+            <i class="bi bi-droplet-slash fs-1 text-secondary opacity-50 d-block mb-2"></i>
+            <h6 class="fw-bold">No irrigation events logged yet</h6>
+            <p class="small text-muted mb-0">Log completed watering events from your active schedules.</p>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Pagination -->
+{% if is_paginated %}
+<nav class="d-flex justify-content-center">
+  <ul class="pagination pagination-sm">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">&laquo; Previous</a></li>
+    {% endif %}
+    <li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next &raquo;</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

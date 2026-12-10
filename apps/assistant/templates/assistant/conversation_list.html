@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}AI Farmer Assistant{% endblock %}
+{% block content %}
+<h3 class="mb-3">🤖 AI Farmer Assistant</h3>
+<div class="card p-4 mb-4">
+  <form method="post" action="{% url 'assistant:new' %}">
+    {% csrf_token %}
+    <div class="input-group">
+      <input type="text" name="question" class="form-control" placeholder="Ask about crops, pests, irrigation, prices..." required>
+      <button class="btn btn-success">Ask</button>
+    </div>
+  </form>
+</div>
+<h5>Past Conversations</h5>
+<div class="list-group">
+  {% for c in conversations %}
+    <a href="{% url 'assistant:detail' c.pk %}" class="list-group-item list-group-item-action">
+      {{ c.title }} <small class="text-muted float-end">{{ c.created_at|date:"d M, H:i" }}</small>
+    </a>
+  {% empty %}<p class="text-muted">No conversations yet — ask your first question above.</p>{% endfor %}
+</div>
+{% endblock %}

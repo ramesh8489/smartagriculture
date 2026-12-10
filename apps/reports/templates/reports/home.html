@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Reports & Compliance Center | FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="h3 mb-1"><i class="bi bi-file-earmark-bar-graph text-success me-2"></i>Reports & Intelligence Hub</h2>
+    <p class="text-muted mb-0">Official farm operational statements, production ledgers, financial P&L, and compliance audit exports.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'reports:operations_pdf' %}" class="btn btn-success">
+      <i class="bi bi-file-earmark-pdf me-1"></i> Operations Master PDF
+    </a>
+    <a href="{% url 'reports:comprehensive_excel' %}" class="btn btn-outline-success">
+      <i class="bi bi-file-earmark-spreadsheet me-1"></i> Full Excel/CSV Ledger
+    </a>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- 1. Farm Operations & Field Agronomy -->
+  <div class="col-md-6 col-lg-4">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-header bg-white py-3">
+        <h5 class="card-title mb-0 fw-bold"><i class="bi bi-flower1 text-success me-2"></i>Farm & Field Agronomy</h5>
+      </div>
+      <div class="card-body d-flex flex-column justify-content-between">
+        <div>
+          <h6 class="fw-semibold">Farm Operations Master PDF</h6>
+          <p class="small text-muted mb-3">Official multi-page A4 document covering registered land holdings, active crops, inventory health, and harvest sales with certification signature blocks.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{% url 'reports:operations_pdf' %}" class="btn btn-sm btn-success w-100">
+            <i class="bi bi-download me-1"></i> Master PDF
+          </a>
+          <a href="{% url 'reports:pdf' %}" class="btn btn-sm btn-outline-secondary" title="Quick Crop Summary">
+            Crop-Wise PDF
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Financial Statements & Profitability -->
+  <div class="col-md-6 col-lg-4">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-header bg-white py-3">
+        <h5 class="card-title mb-0 fw-bold"><i class="bi bi-currency-rupee text-primary me-2"></i>Financial & P&L Ledgers</h5>
+      </div>
+      <div class="card-body d-flex flex-column justify-content-between">
+        <div>
+          <h6 class="fw-semibold">Profit & Loss Statement</h6>
+          <p class="small text-muted mb-3">Comprehensive revenue breakdown, Cost of Goods Sold (seeds, fertilizer, labor), operating overheads, Gross Profit, and Net Profit margins.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{% url 'sales:report_pdf' %}" class="btn btn-sm btn-primary w-100">
+            <i class="bi bi-file-earmark-pdf me-1"></i> P&L PDF
+          </a>
+          <a href="{% url 'sales:report_excel' %}" class="btn btn-sm btn-outline-primary w-100">
+            <i class="bi bi-file-earmark-excel me-1"></i> P&L Excel
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Production & Harvest Output -->
+  <div class="col-md-6 col-lg-4">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-header bg-white py-3">
+        <h5 class="card-title mb-0 fw-bold"><i class="bi bi-clipboard2-data text-info me-2"></i>Production & Crop Cycles</h5>
+      </div>
+      <div class="card-body d-flex flex-column justify-content-between">
+        <div>
+          <h6 class="fw-semibold">Harvest & Production Spreadsheets</h6>
+          <p class="small text-muted mb-3">Itemized cultivation cycles, planting dates, duration, acreage, harvest yields, and sales transactions formatted for spreadsheet analysis.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{% url 'reports:comprehensive_excel' %}" class="btn btn-sm btn-info text-white w-100">
+            <i class="bi bi-file-earmark-spreadsheet me-1"></i> Full Ledger
+          </a>
+          <a href="{% url 'reports:excel' %}" class="btn btn-sm btn-outline-info w-100">
+            Cycle Ledger
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Inventory Valuation & Stocks -->
+  <div class="col-md-6 col-lg-4">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-header bg-white py-3">
+        <h5 class="card-title mb-0 fw-bold"><i class="bi bi-boxes text-warning me-2"></i>Inventory & Supplies</h5>
+      </div>
+      <div class="card-body d-flex flex-column justify-content-between">
+        <div>
+          <h6 class="fw-semibold">Inventory Valuation Ledger</h6>
+          <p class="small text-muted mb-3">Real-time stock on hand for seeds, fertilizers, pesticides, and consumables, including safety thresholds, unit costs, and valuations.</p>
+        </div>
+        <div>
+          <a href="{% url 'inventory:export_csv' %}" class="btn btn-sm btn-warning w-100">
+            <i class="bi bi-download me-1"></i> Export Inventory CSV
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if is_officer %}
+  <!-- 5. Security & Activity Audit Trail (Officers / Admins) -->
+  <div class="col-md-6 col-lg-4">
+    <div class="card shadow-sm border-0 h-100 border-start border-4 border-danger">
+      <div class="card-header bg-white py-3">
+        <h5 class="card-title mb-0 fw-bold text-danger"><i class="bi bi-shield-lock me-2"></i>Security & Compliance Audit</h5>
+      </div>
+      <div class="card-body d-flex flex-column justify-content-between">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge bg-danger">Officer / Admin</span>
+          </div>
+          <h6 class="fw-semibold">System Activity Audit Log</h6>
+          <p class="small text-muted mb-3">Tamper-evident activity trail recording user authentications, model mutations, export downloads, and security events with IP addresses.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{% url 'farmers:audit_logs' %}" class="btn btn-sm btn-outline-danger w-100">
+            <i class="bi bi-eye me-1"></i> View Logs
+          </a>
+          <a href="{% url 'reports:audit_logs_export' %}" class="btn btn-sm btn-danger w-100">
+            <i class="bi bi-download me-1"></i> Export CSV
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Extension Officer Directory -->
+  <div class="col-md-6 col-lg-4">
+    <div class="card shadow-sm border-0 h-100 border-start border-4 border-primary">
+      <div class="card-header bg-white py-3">
+        <h5 class="card-title mb-0 fw-bold text-primary"><i class="bi bi-people me-2"></i>Farmer Extension Directory</h5>
+      </div>
+      <div class="card-body d-flex flex-column justify-content-between">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge bg-primary">Officer / Admin</span>
+          </div>
+          <h6 class="fw-semibold">Supervised Farmers Registry</h6>
+          <p class="small text-muted mb-3">Review registered farmers across districts, verify land records, inspect crop health, and coordinate agricultural advisories.</p>
+        </div>
+        <div>
+          <a href="{% url 'farmers:directory' %}" class="btn btn-sm btn-outline-primary w-100">
+            <i class="bi bi-journal-text me-1"></i> Open Farmer Directory
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

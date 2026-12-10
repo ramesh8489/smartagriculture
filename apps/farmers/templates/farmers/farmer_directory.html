@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Farmer Directory{% endblock %}
+{% block content %}
+<h3 class="mb-3">Farmer Directory</h3>
+<table class="table table-striped bg-white">
+  <thead><tr><th>Username</th><th>Name</th><th>District</th><th>Phone</th><th>Joined</th></tr></thead>
+  <tbody>
+  {% for f in farmers %}
+    <tr><td>{{ f.username }}</td><td>{{ f.get_full_name }}</td><td>{{ f.district }}</td>
+        <td>{{ f.phone_number }}</td><td>{{ f.created_at|date:"d M Y" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

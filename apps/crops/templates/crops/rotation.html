@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Crop Rotation History: {{ farm.name }} | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">🔄 Crop Rotation History: {{ farm.name }}</h3>
+    <p class="text-muted mb-0 small">
+      Field succession records, botanical rotation diversity, and soil health replenishment analysis.
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'crops:cycle_list' %}" class="btn btn-outline-dark btn-sm shadow-sm">
+      &larr; Back to Cycles
+    </a>
+    <a href="{% url 'crops:cycle_add' %}" class="btn btn-success btn-sm shadow-sm">
+      + Plant Next Crop on This Farm
+    </a>
+  </div>
+</div>
+
+<!-- Farm Profile & Agronomic Insights -->
+<div class="row g-3 mb-4">
+  <!-- Farm Specs -->
+  <div class="col-lg-4">
+    <div class="card h-100 shadow-sm p-3">
+      <h6 class="fw-bold border-bottom pb-2 mb-3"><i class="bi bi-geo-alt text-success me-1"></i>Farm Land Profile</h6>
+      <div class="mb-2"><strong>Total Area:</strong> {{ farm.area_in_acres }} acres</div>
+      <div class="mb-2"><strong>Soil Type:</strong> <span class="badge bg-secondary-subtle text-secondary border text-capitalize">{{ farm.get_soil_type_display }}</span></div>
+      <div class="mb-2"><strong>Location:</strong> {{ farm.village|default:"-" }}, {{ farm.district }}, {{ farm.state }}</div>
+      <div class="mb-2"><strong>Irrigation:</strong> {% if farm.is_irrigated %}<span class="text-success fw-semibold"><i class="bi bi-droplet-fill me-1"></i>Irrigated</span>{% else %}<span class="text-muted">Rainfed</span>{% endif %}</div>
+      <div><strong>Historical Cycles:</strong> {{ total_cycles_count }} recorded</div>
+
+      {% if other_farms %}
+      <hr class="my-2">
+      <span class="text-muted small d-block mb-1">Switch to Another Farm:</span>
+      <div class="d-flex flex-wrap gap-1">
+        {% for of in other_farms %}
+          <a href="{% url 'crops:farm_rotation' of.pk %}" class="btn btn-sm btn-outline-secondary py-0 small">{{ of.name }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Agronomic Advisory & Soil Insights -->
+  <div class="col-lg-8">
+    <div class="card h-100 shadow-sm p-3">
+      <h6 class="fw-bold border-bottom pb-2 mb-3"><i class="bi bi-award text-warning me-1"></i>Agronomic Rotation Analysis</h6>
+      <div class="row g-2 mb-3">
+        <div class="col-sm-6">
+          <div class="border rounded p-2 bg-light text-center">
+            <span class="text-muted small">Unique Crop Varieties</span>
+            <div class="fs-4 fw-bold text-success">{{ unique_crops_count }}</div>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="border rounded p-2 bg-light text-center">
+            <span class="text-muted small">Total Plantings Recorded</span>
+            <div class="fs-4 fw-bold text-primary">{{ total_cycles_count }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="list-group list-group-flush">
+        {% for insight in insights %}
+        <div class="list-group-item px-0 py-2 small border-0">
+          {{ insight }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chronological Succession Timeline -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom py-3">
+    <h5 class="fw-bold mb-0"><i class="bi bi-clock-history text-success me-2"></i>Field Succession Timeline</h5>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Order</th>
+          <th>Crop Planted</th>
+          <th>Botanical Category</th>
+          <th>Area Planted</th>
+          <th>Sown Date</th>
+          <th>Harvest Date</th>
+          <th>Cycle Duration</th>
+          <th>Final Yield</th>
+          <th>Status</th>
+          <th class="text-end"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cycles %}
+        <tr>
+          <td class="text-muted small">#{{ forloop.counter }}</td>
+          <td>
+            <a href="{% url 'crops:cycle_detail' c.pk %}" class="fw-bold text-dark text-decoration-none">
+              🌱 {{ c.crop.name }}
+            </a>
+          </td>
+          <td>
+            <span class="badge {% if c.crop.category == 'pulse' %}bg-success-subtle text-success border border-success-subtle{% else %}bg-light text-muted border{% endif %} text-capitalize">
+              {{ c.crop.get_category_display }}
+              {% if c.crop.category == 'pulse' %}&bull; Legume{% endif %}
+            </span>
+          </td>
+          <td>{{ c.area_planted_acres }} ac</td>
+          <td>{{ c.effective_sowing_date }}</td>
+          <td>{{ c.actual_harvest_date|default:c.expected_harvest_date|default:"-" }}</td>
+          <td>
+            {% if c.duration_days %}
+              {{ c.duration_days }} days
+            {% else %}
+              <span class="text-muted">{{ c.days_in_field }}d ongoing</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if c.yield_quantity_kg %}
+              <strong>{{ c.yield_quantity_kg }}</strong> kg
+            {% else %}
+              <span class="text-muted">-</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {% if c.status == 'harvested' %}bg-success-subtle text-success{% elif c.status == 'growing' %}bg-primary-subtle text-primary{% else %}bg-secondary-subtle text-secondary{% endif %}">
+              {{ c.get_status_display }}
+            </span>
+          </td>
+          <td class="text-end">
+            <a href="{% url 'crops:cycle_detail' c.pk %}" class="btn btn-sm btn-outline-secondary">Details</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="10" class="text-center py-5 text-muted">
+            <p class="mb-2">No crop cycles recorded for this farm land yet.</p>
+            <a href="{% url 'crops:cycle_add' %}" class="btn btn-sm btn-success">Record First Crop</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

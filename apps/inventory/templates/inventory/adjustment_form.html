@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Audit & Adjustment | FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="mb-3">
+      <a href="{% url 'inventory:item_list' %}" class="text-decoration-none text-muted">
+        <i class="bi bi-arrow-left me-1"></i> Back to Inventory
+      </a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-secondary text-white py-3">
+        <h4 class="card-title mb-0">
+          <i class="bi bi-sliders me-2"></i> Inventory Adjustment & Spoilage Write-Off
+        </h4>
+        <small class="text-white-50">Record physical audit discrepancies, damaged stock, expired discards, or supplier returns.</small>
+      </div>
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.item.id_for_label }}">Select Inventory Item *</label>
+              {{ form.item }}
+              {% if form.item.errors %}<div class="text-danger small mt-1">{{ form.item.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.transaction_type.id_for_label }}">Adjustment Type *</label>
+              {{ form.transaction_type }}
+              {% if form.transaction_type.errors %}<div class="text-danger small mt-1">{{ form.transaction_type.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="{{ form.quantity.id_for_label }}">Quantity *</label>
+              {{ form.quantity }}
+              {% if form.quantity.errors %}<div class="text-danger small mt-1">{{ form.quantity.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="{{ form.date.id_for_label }}">Adjustment Date *</label>
+              {{ form.date }}
+              {% if form.date.errors %}<div class="text-danger small mt-1">{{ form.date.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="{{ form.batch_number.id_for_label }}">Batch / Lot #</label>
+              {{ form.batch_number }}
+              {% if form.batch_number.errors %}<div class="text-danger small mt-1">{{ form.batch_number.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold" for="{{ form.purpose.id_for_label }}">Reason / Audit Finding *</label>
+              {{ form.purpose }}
+              <div class="form-text">e.g., Bag torn during storage, Physical stock reconciliation surplus, Expired chemical discard.</div>
+              {% if form.purpose.errors %}<div class="text-danger small mt-1">{{ form.purpose.errors }}</div>{% endif %}
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold" for="{{ form.notes.id_for_label }}">Details & Verification Notes</label>
+              {{ form.notes }}
+              {% if form.notes.errors %}<div class="text-danger small mt-1">{{ form.notes.errors }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between mt-4">
+            <a href="{% url 'inventory:item_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-secondary px-4">
+              <i class="bi bi-check-circle me-1"></i> Save Adjustment
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

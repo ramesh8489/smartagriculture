@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ conversation.title }}{% endblock %}
+{% block content %}
+<h3 class="mb-3">{{ conversation.title }}</h3>
+<div class="mb-4">
+  {% for m in conversation.messages.all %}
+    <div class="card p-3 mb-2 {% if m.role == 'user' %}bg-light{% else %}bg-success bg-opacity-10{% endif %}">
+      <strong>{% if m.role == 'user' %}You{% else %}🤖 AI Assistant{% endif %}</strong>
+      <p class="mb-0">{{ m.content|linebreaksbr }}</p>
+    </div>
+  {% endfor %}
+</div>
+<form method="post" action="{% url 'assistant:ask' conversation.pk %}">
+  {% csrf_token %}
+  <div class="input-group">
+    <input type="text" name="question" class="form-control" placeholder="Ask a follow-up..." required>
+    <button class="btn btn-success">Send</button>
+  </div>
+</form>
+{% endblock %}

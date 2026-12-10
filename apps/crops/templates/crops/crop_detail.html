@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ crop.name }}{% endblock %}
+{% block content %}
+<div class="card p-4">
+  <h3>{{ crop.name }}</h3>
+  <p class="text-muted">{{ crop.get_category_display }} · {{ crop.season }}</p>
+  <p>{{ crop.description }}</p>
+  <ul>
+    <li>Average duration: {{ crop.average_duration_days }} days</li>
+    <li>Ideal soil: {{ crop.ideal_soil|default:"-" }}</li>
+    <li>Water requirement: {{ crop.water_requirement_mm }} mm</li>
+  </ul>
+</div>
+{% endblock %}

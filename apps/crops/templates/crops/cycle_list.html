@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}My Crop Cycles | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 page-header-stack">
+  <div>
+    <h3 class="fw-bold mb-1">🌱 My Crop Cycles & Lifecycle</h3>
+    <p class="text-muted mb-0 small">
+      Plan, track, and monitor field progression from sowing to harvest across all your farms.
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 btn-group-action">
+    <a href="{% url 'crops:task_list' %}" class="btn btn-outline-warning text-dark btn-sm shadow-sm">
+      <i class="bi bi-list-check me-1"></i> Cultivation Tasks
+    </a>
+    <a href="{% url 'crops:catalog' %}" class="btn btn-outline-secondary btn-sm shadow-sm">
+      <i class="bi bi-book me-1"></i> Crop Catalog
+    </a>
+    <a href="{% url 'crops:cycle_add' %}" class="btn btn-success btn-sm shadow-sm">
+      <i class="bi bi-plus-lg me-1"></i> Plan New Crop Cycle
+    </a>
+  </div>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card shadow-sm h-100">
+      <span class="label">Total Cycles</span>
+      <div class="value text-dark">{{ total_cycles }}</div>
+      <div class="sub-metric text-muted small"><i class="bi bi-journal-text me-1"></i>All records</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card shadow-sm h-100">
+      <span class="label">Active In Field</span>
+      <div class="value text-success">{{ active_cycles_count }}</div>
+      <div class="sub-metric text-muted small"><i class="bi bi-tree me-1"></i>{{ total_planted_acres }} acres planted</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card shadow-sm h-100">
+      <span class="label">Planned / Upcoming</span>
+      <div class="value text-primary">{{ planned_cycles_count }}</div>
+      <div class="sub-metric text-muted small"><i class="bi bi-calendar-check me-1"></i>Future sowing</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card shadow-sm h-100">
+      <span class="label">Total Harvested</span>
+      <div class="value text-warning-emphasis">{{ total_yield_kg|default:"0" }} <span class="fs-6 fw-normal text-muted">kg</span></div>
+      <div class="sub-metric text-muted small"><i class="bi bi-basket me-1"></i>Cumulative yield</div>
+    </div>
+  </div>
+</div>
+
+<!-- Search & Multi-Filter Bar -->
+<div class="card p-3 mb-4 shadow-sm">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-4">
+      <div class="input-group">
+        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+        <input type="text" name="q" class="form-control" placeholder="Search by crop, farm, notes..." value="{{ q }}">
+      </div>
+    </div>
+    <div class="col-md-3">
+      <select name="status" class="form-select">
+        <option value="">All Statuses</option>
+        {% for value, label in status_choices %}
+          <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select name="farm" class="form-select">
+        <option value="">All Farms</option>
+        {% for f in farms %}
+          <option value="{{ f.pk }}" {% if selected_farm == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-success w-100">Filter</button>
+      {% if q or selected_status or selected_farm %}
+        <a href="{% url 'crops:cycle_list' %}" class="btn btn-outline-secondary" title="Clear Filters"><i class="bi bi-x-lg"></i></a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Cycles Table -->
+<div class="card shadow-sm mb-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Crop & Variety</th>
+          <th>Farm Land</th>
+          <th>Planted Area</th>
+          <th>Sowing Date</th>
+          <th>Est. Harvest</th>
+          <th>Status / Progress</th>
+          <th>Yield (kg)</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cycles %}
+        <tr>
+          <td>
+            <a href="{% url 'crops:cycle_detail' c.pk %}" class="fw-bold text-dark text-decoration-none d-block">
+              🌱 {{ c.crop.name }}
+            </a>
+            <span class="badge bg-light text-muted border text-capitalize small">{{ c.crop.get_category_display }}</span>
+          </td>
+          <td>
+            <a href="{% url 'crops:farm_rotation' c.farm.pk %}" class="text-decoration-none text-muted small" title="View Farm Rotation History">
+              <i class="bi bi-pin-map text-success me-1"></i>{{ c.farm.name }}
+            </a>
+          </td>
+          <td>{{ c.area_planted_acres }} acres</td>
+          <td>
+            {% if c.actual_sowing_date %}
+              <span class="text-success"><i class="bi bi-check-circle me-1"></i>{{ c.actual_sowing_date }}</span>
+            {% else %}
+              <span class="text-muted"><i class="bi bi-clock me-1"></i>{{ c.planned_sowing_date }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if c.actual_harvest_date %}
+              <span class="text-success fw-semibold">{{ c.actual_harvest_date }}</span>
+            {% elif c.expected_harvest_date %}
+              <span>{{ c.expected_harvest_date }}</span>
+              {% if c.days_until_harvest is not None %}
+                {% if c.days_until_harvest < 0 %}
+                  <span class="badge bg-danger-subtle text-danger ms-1">Overdue</span>
+                {% elif c.days_until_harvest <= 7 %}
+                  <span class="badge bg-warning-subtle text-warning-emphasis ms-1">{{ c.days_until_harvest }}d left</span>
+                {% endif %}
+              {% endif %}
+            {% else %}
+              <span class="text-muted">-</span>
+            {% endif %}
+          </td>
+          <td style="min-width: 140px;">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              {% if c.status == 'harvested' %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">Harvested</span>
+              {% elif c.status == 'growing' %}
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Growing</span>
+              {% elif c.status == 'sown' %}
+                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">Sown</span>
+              {% elif c.status == 'planned' %}
+                <span class="badge bg-secondary-subtle text-secondary border">Planned</span>
+              {% else %}
+                <span class="badge bg-danger-subtle text-danger border">Failed</span>
+              {% endif %}
+              <span class="text-muted small">{{ c.progress_percentage }}%</span>
+            </div>
+            <div class="progress" style="height: 5px;">
+              <div class="progress-bar {% if c.status == 'harvested' %}bg-success{% elif c.status == 'failed' %}bg-danger{% else %}bg-primary{% endif %}"
+                   role="progressbar" style="width: {{ c.progress_percentage }}%;"></div>
+            </div>
+          </td>
+          <td>
+            {% if c.yield_quantity_kg %}
+              <strong>{{ c.yield_quantity_kg }}</strong> kg
+            {% else %}
+              <span class="text-muted">-</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <div class="btn-group btn-group-sm">
+              <a href="{% url 'crops:cycle_detail' c.pk %}" class="btn btn-outline-success" title="View Full Details & Tasks">
+                <i class="bi bi-eye"></i> Manage
+              </a>
+              <a href="{% url 'crops:cycle_edit' c.pk %}" class="btn btn-outline-secondary" title="Edit Cycle">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <a href="{% url 'crops:cycle_delete' c.pk %}" class="btn btn-outline-danger" title="Delete Cycle">
+                <i class="bi bi-trash"></i>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="text-center py-5 text-muted">
+            <i class="bi bi-tree fs-1 text-secondary opacity-50 d-block mb-2"></i>
+            <h6 class="fw-bold">No crop cycles found</h6>
+            <p class="small mb-3">No planting cycles match your search criteria.</p>
+            <a href="{% url 'crops:cycle_add' %}" class="btn btn-sm btn-success">Plan a Crop Cycle</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Pagination -->
+{% if is_paginated %}
+<nav class="d-flex justify-content-center">
+  <ul class="pagination pagination-sm">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_farm %}&farm={{ selected_farm }}{% endif %}">&laquo; Previous</a></li>
+    {% endif %}
+    <li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_farm %}&farm={{ selected_farm }}{% endif %}">Next &raquo;</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

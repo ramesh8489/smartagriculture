@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory & Supplies | FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="h3 mb-1"><i class="bi bi-boxes text-success me-2"></i>Farm Inventory & Supplies</h2>
+    <p class="text-muted mb-0">Track seeds, fertilizers, agrochemicals, and consumables with real-time stock balances.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'inventory:item_create' %}" class="btn btn-success">
+      <i class="bi bi-plus-circle me-1"></i> Add Item
+    </a>
+    <a href="{% url 'inventory:purchase_create' %}" class="btn btn-outline-success">
+      <i class="bi bi-box-arrow-in-down me-1"></i> Inward Purchase
+    </a>
+    <a href="{% url 'inventory:issue_create' %}" class="btn btn-outline-primary">
+      <i class="bi bi-box-arrow-up-right me-1"></i> Issue to Field
+    </a>
+    <a href="{% url 'inventory:adjustment_create' %}" class="btn btn-outline-secondary">
+      <i class="bi bi-sliders me-1"></i> Audit / Adjust
+    </a>
+    <a href="{% url 'inventory:supplier_list' %}" class="btn btn-outline-dark">
+      <i class="bi bi-shop me-1"></i> Suppliers
+    </a>
+    <a href="{% url 'inventory:export_csv' %}" class="btn btn-outline-info">
+      <i class="bi bi-download me-1"></i> Export CSV
+    </a>
+  </div>
+</div>
+
+<!-- KPI Metric Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card shadow-sm border-0 h-100 bg-light">
+      <div class="card-body p-3">
+        <span class="text-muted small d-block">Total Items</span>
+        <h4 class="mb-0 fw-bold">{{ metrics.total_items_count }}</h4>
+        <small class="text-muted">{{ metrics.suppliers_count }} suppliers</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card shadow-sm border-0 h-100 bg-light">
+      <div class="card-body p-3">
+        <span class="text-muted small d-block">Stock Valuation</span>
+        <h4 class="mb-0 fw-bold text-success">₹{{ metrics.total_valuation }}</h4>
+        <small class="text-muted">Total inventory</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card shadow-sm border-0 h-100 {% if metrics.low_stock_count > 0 %}border-warning bg-warning-subtle{% else %}bg-light{% endif %}">
+      <div class="card-body p-3">
+        <span class="text-muted small d-block">Low Stock Items</span>
+        <h4 class="mb-0 fw-bold text-warning">{{ metrics.low_stock_count }}</h4>
+        <a href="{% url 'inventory:low_stock_list' %}" class="small text-decoration-none fw-semibold">View items &raquo;</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card shadow-sm border-0 h-100 {% if metrics.out_of_stock_count > 0 %}border-danger bg-danger-subtle{% else %}bg-light{% endif %}">
+      <div class="card-body p-3">
+        <span class="text-muted small d-block">Out of Stock</span>
+        <h4 class="mb-0 fw-bold text-danger">{{ metrics.out_of_stock_count }}</h4>
+        <small class="text-muted">Zero balance</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card shadow-sm border-0 h-100 {% if metrics.expiring_soon_count > 0 %}border-warning bg-warning-subtle{% else %}bg-light{% endif %}">
+      <div class="card-body p-3">
+        <span class="text-muted small d-block">Expiring in 30d</span>
+        <h4 class="mb-0 fw-bold text-warning">{{ metrics.expiring_soon_count }}</h4>
+        <a href="{% url 'inventory:expiry_tracking' %}" class="small text-decoration-none fw-semibold">Track &raquo;</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card shadow-sm border-0 h-100 bg-light">
+      <div class="card-body p-3">
+        <span class="text-muted small d-block">Purchases (30d)</span>
+        <h4 class="mb-0 fw-bold text-primary">₹{{ metrics.purchases_spend_30d }}</h4>
+        <a href="{% url 'inventory:transaction_list' %}" class="small text-decoration-none">Ledger &raquo;</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filters & Search Toolbar -->
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-body p-3">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-12 col-md-4">
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+          <input type="text" name="q" value="{{ current_q }}" class="form-control" placeholder="Search item, SKU, location, supplier...">
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <select name="category" class="form-select" onchange="this.form.submit()">
+          <option value="">All Input Categories</option>
+          {% for code, label in categories %}
+            <option value="{{ code }}" {% if current_category == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <select name="status" class="form-select" onchange="this.form.submit()">
+          <option value="">All Stock Statuses</option>
+          <option value="adequate" {% if current_status == "adequate" %}selected{% endif %}>Adequate Stock</option>
+          <option value="low_stock" {% if current_status == "low_stock" %}selected{% endif %}>Low Stock (&le; threshold)</option>
+          <option value="out_of_stock" {% if current_status == "out_of_stock" %}selected{% endif %}>Out of Stock (0)</option>
+          <option value="expiring_soon" {% if current_status == "expiring_soon" %}selected{% endif %}>Expiring Soon</option>
+          <option value="expired" {% if current_status == "expired" %}selected{% endif %}>Expired</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary w-100">Filter</button>
+        {% if current_q or current_category or current_status %}
+          <a href="{% url 'inventory:item_list' %}" class="btn btn-outline-secondary" title="Reset Filters"><i class="bi bi-x-circle"></i></a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Items Table -->
+<div class="card shadow-sm border-0">
+  <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+    <h5 class="mb-0 fw-bold">Inventory Catalog</h5>
+    <span class="text-muted small">Showing {{ items|length }} items</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Item & Details</th>
+          <th>Category</th>
+          <th>Available Stock</th>
+          <th>Threshold / Reorder</th>
+          <th>Status</th>
+          <th>Est. Unit Cost</th>
+          <th>Valuation</th>
+          <th>Storage / Supplier</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>
+            <a href="{% url 'inventory:item_detail' item.pk %}" class="fw-bold text-decoration-none text-dark">
+              {{ item.name }}
+            </a>
+            {% if item.sku %}
+              <span class="badge bg-light text-secondary border ms-1 font-monospace">{{ item.sku }}</span>
+            {% endif %}
+            {% if item.crop %}
+              <div class="small text-muted"><i class="bi bi-flower1 text-success"></i> Crop: {{ item.crop.name }}</div>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge bg-secondary-subtle text-secondary border">
+              {{ item.get_category_display }}
+            </span>
+          </td>
+          <td>
+            <span class="fw-bold fs-6 {% if item.is_out_of_stock %}text-danger{% elif item.is_low_stock %}text-warning{% else %}text-success{% endif %}">
+              {{ item.current_stock }}
+            </span>
+            <span class="text-muted small">{{ item.get_unit_display }}</span>
+          </td>
+          <td>
+            <div class="small">
+              <span class="text-muted">Min:</span> {{ item.minimum_threshold }} {{ item.unit }}
+            </div>
+            {% if item.reorder_quantity > 0 %}
+            <div class="small text-muted">
+              <span>Reorder:</span> {{ item.reorder_quantity }} {{ item.unit }}
+            </div>
+            {% endif %}
+          </td>
+          <td>
+            {% if item.is_out_of_stock %}
+              <span class="badge bg-danger"><i class="bi bi-slash-circle me-1"></i> Out of Stock</span>
+            {% elif item.is_low_stock %}
+              <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle me-1"></i> Low Stock</span>
+            {% else %}
+              <span class="badge bg-success-subtle text-success border border-success"><i class="bi bi-check-circle me-1"></i> Adequate</span>
+            {% endif %}
+            {% if item.expiring_batches_count > 0 %}
+              <span class="badge bg-warning text-dark ms-1" title="{{ item.expiring_batches_count }} batch expiring soon">
+                <i class="bi bi-clock-history"></i> {{ item.expiring_batches_count }} exp
+              </span>
+            {% endif %}
+          </td>
+          <td>
+            ₹{{ item.unit_cost_estimate }}
+            <span class="small text-muted">/ {{ item.unit }}</span>
+          </td>
+          <td class="fw-semibold text-dark">
+            ₹{{ item.stock_valuation }}
+          </td>
+          <td>
+            {% if item.storage_location %}
+              <div class="small text-muted"><i class="bi bi-geo-alt"></i> {{ item.storage_location }}</div>
+            {% endif %}
+            {% if item.preferred_supplier %}
+              <div class="small"><i class="bi bi-shop text-muted"></i> {{ item.preferred_supplier.name }}</div>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <div class="btn-group btn-group-sm">
+              <a href="{% url 'inventory:item_detail' item.pk %}" class="btn btn-outline-secondary" title="View Details">
+                <i class="bi bi-eye"></i>
+              </a>
+              <a href="{% url 'inventory:purchase_create' %}?item={{ item.pk }}" class="btn btn-outline-success" title="Inward Purchase">
+                <i class="bi bi-plus-lg"></i> In
+              </a>
+              <a href="{% url 'inventory:issue_create' %}?item={{ item.pk }}" class="btn btn-outline-primary" title="Issue Stock">
+                <i class="bi bi-dash-lg"></i> Out
+              </a>
+              <a href="{% url 'inventory:item_edit' item.pk %}" class="btn btn-outline-secondary" title="Edit">
+                <i class="bi bi-pencil"></i>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9" class="text-center py-5 text-muted">
+            <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+            No inventory items found matching your filters.
+            <div class="mt-2">
+              <a href="{% url 'inventory:item_create' %}" class="btn btn-sm btn-success">
+                <i class="bi bi-plus-circle me-1"></i> Add Your First Item
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  
+  {% if is_paginated %}
+  <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+    <small class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</small>
+    <nav>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if current_q %}&q={{ current_q }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}">&laquo;</a>
+          </li>
+        {% endif %}
+        <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if current_q %}&q={{ current_q }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}">&raquo;</a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

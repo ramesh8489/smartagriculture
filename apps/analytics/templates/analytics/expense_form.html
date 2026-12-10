@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Log Expense{% endblock %}
+{% block content %}
+<div class="card p-4">
+  <h3 class="mb-3">Log Expense</h3>
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <button type="submit" class="btn btn-success">Save</button>
+  </form>
+</div>
+{% endblock %}

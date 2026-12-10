@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Cultivation Tasks & Reminders | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">📋 Cultivation Tasks & Upcoming Reminders</h3>
+    <p class="text-muted mb-0 small">
+      Stay on top of field operations, weeding, chemical sprays, and harvest preparations across all farms.
+    </p>
+  </div>
+  <div>
+    <a href="{% url 'crops:cycle_list' %}" class="btn btn-outline-dark btn-sm shadow-sm">
+      &larr; Back to Crop Cycles
+    </a>
+  </div>
+</div>
+
+<!-- Task KPI Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card shadow-sm h-100">
+      <span class="label">Pending Tasks</span>
+      <div class="value text-warning-emphasis">{{ total_pending }}</div>
+      <div class="sub-metric text-muted small"><i class="bi bi-clock me-1"></i>Active work items</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card shadow-sm h-100">
+      <span class="label">Overdue</span>
+      <div class="value text-danger">{{ total_overdue }}</div>
+      <div class="sub-metric text-danger small"><i class="bi bi-exclamation-circle me-1"></i>Requires urgent attention</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card shadow-sm h-100">
+      <span class="label">Due In 7 Days</span>
+      <div class="value text-primary">{{ total_due_soon }}</div>
+      <div class="sub-metric text-muted small"><i class="bi bi-calendar-event me-1"></i>Upcoming this week</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card shadow-sm h-100">
+      <span class="label">Completed</span>
+      <div class="value text-success">{{ total_completed }}</div>
+      <div class="sub-metric text-success small"><i class="bi bi-check-all me-1"></i>Finished tasks</div>
+    </div>
+  </div>
+</div>
+
+<!-- Task Filters Bar -->
+<div class="card p-3 mb-4 shadow-sm">
+  <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+    <div class="btn-group btn-group-sm">
+      <a href="?status=pending{% if selected_type %}&type={{ selected_type }}{% endif %}" class="btn {% if selected_status == 'pending' %}btn-success{% else %}btn-outline-secondary{% endif %}">
+        Pending ({{ total_pending }})
+      </a>
+      <a href="?status=overdue{% if selected_type %}&type={{ selected_type }}{% endif %}" class="btn {% if selected_status == 'overdue' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+        Overdue ({{ total_overdue }})
+      </a>
+      <a href="?status=due_soon{% if selected_type %}&type={{ selected_type }}{% endif %}" class="btn {% if selected_status == 'due_soon' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        Due in 7d ({{ total_due_soon }})
+      </a>
+      <a href="?status=completed{% if selected_type %}&type={{ selected_type }}{% endif %}" class="btn {% if selected_status == 'completed' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">
+        Completed ({{ total_completed }})
+      </a>
+    </div>
+
+    <form method="get" class="d-flex gap-2">
+      <input type="hidden" name="status" value="{{ selected_status }}">
+      <select name="type" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Task Types</option>
+        {% for val, lab in task_types %}
+          <option value="{{ val }}" {% if selected_type == val %}selected{% endif %}>{{ lab }}</option>
+        {% endfor %}
+      </select>
+      <select name="priority" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Priorities</option>
+        {% for val, lab in priorities %}
+          <option value="{{ val }}" {% if selected_priority == val %}selected{% endif %}>{{ lab }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+</div>
+
+<!-- Task Cards List -->
+<div class="card shadow-sm mb-4">
+  <div class="list-group list-group-flush">
+    {% for task in tasks %}
+    <div class="list-group-item p-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 task-item {% if task.is_overdue %}border-danger{% elif task.priority == 'critical' or task.priority == 'high' %}border-warning{% endif %}">
+      <div class="d-flex align-items-start gap-3">
+        <form method="post" action="{% url 'crops:task_toggle' task.pk %}" class="d-inline mt-1">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm {% if task.is_completed %}btn-success{% else %}btn-outline-success{% endif %} rounded-circle p-1" title="Toggle Status">
+            <i class="bi {% if task.is_completed %}bi-check-lg{% else %}bi-circle{% endif %}"></i>
+          </button>
+        </form>
+        <div>
+          <div class="fw-bold text-dark {% if task.is_completed %}text-decoration-line-through text-muted{% endif %}">
+            {{ task.title }}
+          </div>
+          <div class="text-muted small">
+            <a href="{% url 'crops:cycle_detail' task.crop_cycle.pk %}" class="text-decoration-none text-success fw-semibold">
+              🌱 {{ task.crop_cycle.crop.name }} @ {{ task.crop_cycle.farm.name }}
+            </a>
+            &bull; <span class="badge bg-light text-muted border">{{ task.get_task_type_display }}</span>
+            &bull; Due: <strong>{{ task.due_date }}</strong>
+            {% if task.is_overdue %}
+              <span class="badge bg-danger-subtle text-danger ms-1">Overdue</span>
+            {% elif task.days_remaining <= 3 and not task.is_completed %}
+              <span class="badge bg-warning-subtle text-warning-emphasis ms-1">{{ task.days_remaining }}d left</span>
+            {% endif %}
+          </div>
+          {% if task.notes %}<small class="text-muted d-block mt-1">{{ task.notes }}</small>{% endif %}
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        {% if task.priority == 'critical' %}
+          <span class="badge bg-danger">Critical</span>
+        {% elif task.priority == 'high' %}
+          <span class="badge bg-warning text-dark">High</span>
+        {% elif task.priority == 'medium' %}
+          <span class="badge bg-primary-subtle text-primary border">Medium</span>
+        {% else %}
+          <span class="badge bg-light text-muted border">Low</span>
+        {% endif %}
+        <a href="{% url 'crops:cycle_detail' task.crop_cycle.pk %}" class="btn btn-sm btn-outline-secondary">View Cycle</a>
+      </div>
+    </div>
+    {% empty %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-clipboard-check fs-1 text-success d-block mb-2"></i>
+      <h6 class="fw-bold">No tasks found</h6>
+      <p class="small text-muted mb-0">No cultivation tasks match the selected filter criteria.</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Pagination -->
+{% if is_paginated %}
+<nav class="d-flex justify-content-center">
+  <ul class="pagination pagination-sm">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&status={{ selected_status }}{% if selected_type %}&type={{ selected_type }}{% endif %}">&laquo; Previous</a></li>
+    {% endif %}
+    <li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&status={{ selected_status }}{% if selected_type %}&type={{ selected_type }}{% endif %}">Next &raquo;</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

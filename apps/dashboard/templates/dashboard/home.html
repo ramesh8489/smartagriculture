@@ -1,0 +1,420 @@
+{% extends "base.html" %}
+{% block title %}Farmer Dashboard | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<!-- Welcome & Quick Action Bar -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 page-header-stack">
+  <div>
+    <h3 class="fw-bold mb-1">
+      Welcome back, {{ farmer.get_full_name|default:farmer.username }} 👨‍🌾
+    </h3>
+    <p class="text-muted mb-0 small">
+      <i class="bi bi-calendar3 me-1"></i>Overview of your farms, active cycles, financial performance, and pending tasks.
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 btn-group-action">
+    <a href="{% url 'sales:sale_add' %}" class="btn btn-sm btn-success btn-quick-action shadow-sm">
+      <i class="bi bi-cart-plus"></i> Record Sale
+    </a>
+    <a href="{% url 'analytics:expense_add' %}" class="btn btn-sm btn-outline-warning text-dark btn-quick-action shadow-sm">
+      <i class="bi bi-receipt"></i> Log Expense
+    </a>
+    <a href="{% url 'disease:scan_new' %}" class="btn btn-sm btn-outline-danger btn-quick-action shadow-sm">
+      <i class="bi bi-upc-scan"></i> Scan Crop
+    </a>
+    <a href="{% url 'farmers:farm_add' %}" class="btn btn-sm btn-outline-primary btn-quick-action shadow-sm">
+      <i class="bi bi-plus-circle"></i> Add Farm
+    </a>
+  </div>
+</div>
+
+<!-- Weather Warning Banner (if any active alerts) -->
+{% if weather_alerts %}
+<div class="alert alert-danger d-flex align-items-center mb-4 border-0 shadow-sm" role="alert">
+  <i class="bi bi-exclamation-triangle-fill fs-4 me-3 text-danger"></i>
+  <div class="flex-grow-1">
+    <strong>Weather Warning Active:</strong>
+    {% for alert in weather_alerts %}
+      <span class="ms-1">{{ alert.title }} at <em>{{ alert.farm.name }}</em>{% if not forloop.last %} &bull; {% endif %}</span>
+    {% endfor %}
+  </div>
+  <a href="{% url 'weather:list' %}" class="btn btn-sm btn-danger ms-2">View Weather</a>
+</div>
+{% endif %}
+
+<!-- Key Metrics Row (4 Cards) -->
+<div class="row g-3 mb-4">
+  <!-- 1. Land & Acreage -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="card stat-card card-hover h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <span class="label">Land & Cultivation</span>
+          <div class="value">{{ planted_acres }} <span class="fs-6 fw-normal text-muted">/ {{ total_land_acres }} ac</span></div>
+        </div>
+        <div class="icon-wrapper bg-success-subtle text-success">
+          <i class="bi bi-geo-alt"></i>
+        </div>
+      </div>
+      <div class="sub-metric text-muted">
+        <i class="bi bi-pin-map text-success me-1"></i><strong>{{ farm_count }}</strong> registered farm{{ farm_count|pluralize }}
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Active Crop Cycles -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="card stat-card card-hover h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <span class="label">Active Crops</span>
+          <div class="value text-success">{{ active_cycle_count }}</div>
+        </div>
+        <div class="icon-wrapper bg-success-subtle text-success">
+          <i class="bi bi-tree"></i>
+        </div>
+      </div>
+      <div class="sub-metric text-muted">
+        <i class="bi bi-basket text-success me-1"></i><strong>{{ harvested_yield|default:"0" }} kg</strong> harvested total
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Financial Summary -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="card stat-card card-hover h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <span class="label">Total Revenue</span>
+          <div class="value text-primary">₹{{ total_revenue|floatformat:0 }}</div>
+        </div>
+        <div class="icon-wrapper bg-primary-subtle text-primary">
+          <i class="bi bi-currency-rupee"></i>
+        </div>
+      </div>
+      <div class="sub-metric">
+        {% if net_profit >= 0 %}
+          <span class="badge bg-success-subtle text-success"><i class="bi bi-arrow-up-right me-1"></i>Net +₹{{ net_profit|floatformat:0 }}</span>
+        {% else %}
+          <span class="badge bg-danger-subtle text-danger"><i class="bi bi-arrow-down-right me-1"></i>Net -₹{{ net_profit|floatformat:0 }}</span>
+        {% endif %}
+        <span class="text-muted ms-1 small">Exp: ₹{{ total_expenses|floatformat:0 }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Operations & Alerts -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="card stat-card card-hover h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <span class="label">Pending Action</span>
+          <div class="value text-warning-emphasis">{{ pending_tasks|length }}</div>
+        </div>
+        <div class="icon-wrapper bg-warning-subtle text-warning">
+          <i class="bi bi-list-check"></i>
+        </div>
+      </div>
+      <div class="sub-metric text-muted">
+        <i class="bi bi-bell text-secondary me-1"></i><strong>{{ unread_notifications|length }}</strong> unread alert{{ unread_notifications|length|pluralize }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js Section -->
+<div class="row g-3 mb-4">
+  <!-- Monthly Sales & Expenses Bar/Line Chart -->
+  <div class="col-lg-8">
+    <div class="card p-3 h-100 shadow-sm">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-graph-up text-success me-2"></i>Monthly Financial Performance (Last 6 Months)
+        </h6>
+        <span class="badge bg-light text-muted border">₹ Sales vs Expenses</span>
+      </div>
+      <div class="chart-container" style="position: relative; height: 260px;">
+        <canvas id="monthlyFinanceChart"></canvas>
+      </div>
+      {% if not finance_chart.has_data %}
+      <div class="text-center py-2 text-muted small">
+        <i class="bi bi-info-circle me-1"></i>No sales or expense transactions recorded in the last 6 months yet.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Crop Acreage Distribution Doughnut Chart -->
+  <div class="col-lg-4">
+    <div class="card p-3 h-100 shadow-sm">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-pie-chart text-primary me-2"></i>Crop Distribution
+        </h6>
+        <span class="badge bg-light text-muted border">Acres</span>
+      </div>
+      <div class="chart-container d-flex align-items-center justify-content-center" style="position: relative; height: 260px;">
+        {% if crop_chart.has_data %}
+          <canvas id="cropDistributionChart"></canvas>
+        {% else %}
+          <div class="text-center text-muted p-4">
+            <i class="bi bi-flower2 fs-1 text-secondary opacity-50 d-block mb-2"></i>
+            <p class="mb-1 fw-semibold">No crop acreage recorded</p>
+            <small>Add a crop cycle to see distribution breakdown.</small>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Operations & Activities Row -->
+<div class="row g-3">
+  <!-- Pending Tasks & Urgencies -->
+  <div class="col-lg-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-check2-circle text-warning me-2"></i>Pending Tasks & Upcoming Schedule
+        </h6>
+        <span class="badge bg-warning-subtle text-warning-emphasis">{{ pending_tasks|length }} Pending</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+          {% for task in pending_tasks %}
+          <a href="{{ task.url }}" class="list-group-item list-group-item-action task-item border-{{ task.badge_class }} p-3">
+            <div class="d-flex justify-content-between align-items-start">
+              <div class="me-2">
+                <div class="fw-semibold text-dark">
+                  <i class="bi {{ task.icon }} me-1 text-secondary"></i>{{ task.title }}
+                </div>
+                <div class="text-muted small">{{ task.subtitle }}</div>
+              </div>
+              <span class="badge bg-{{ task.badge_class }}-subtle text-{{ task.badge_class }} border border-{{ task.badge_class }}-subtle">
+                {{ task.badge }}
+              </span>
+            </div>
+          </a>
+          {% empty %}
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-check-circle fs-1 text-success d-block mb-2"></i>
+            <h6 class="fw-bold">All caught up!</h6>
+            <p class="small text-muted mb-0">No pending irrigation, upcoming harvests, or overdue payments right now.</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Activity Feed -->
+  <div class="col-lg-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-clock-history text-primary me-2"></i>Recent Farm Activity
+        </h6>
+        <span class="badge bg-light text-muted border">Live Feed</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+          {% for act in recent_activities %}
+          <div class="list-group-item p-3 d-flex align-items-center gap-3">
+            <div class="activity-badge {{ act.badge_bg }}">
+              <i class="bi {{ act.icon }} {{ act.color }}"></i>
+            </div>
+            <div class="flex-grow-1 min-width-0">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="fw-semibold text-dark text-truncate">{{ act.title }}</span>
+                <span class="text-muted small">{{ act.date|date:"M d" }}</span>
+              </div>
+              <div class="text-muted small text-truncate">{{ act.subtitle }}</div>
+            </div>
+            <a href="{{ act.url }}" class="btn btn-sm btn-outline-light text-muted border-0">
+              <i class="bi bi-chevron-right"></i>
+            </a>
+          </div>
+          {% empty %}
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-journal-text fs-1 text-secondary opacity-50 d-block mb-2"></i>
+            <h6 class="fw-bold">No recent activities</h6>
+            <p class="small text-muted mb-0">Start logging crop cycles, sales, or disease scans to track progress.</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Active Crop Cycles Quick Table -->
+<div class="card mt-4 shadow-sm">
+  <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0">
+      <i class="bi bi-flower1 text-success me-2"></i>Active Crop Cycles
+    </h6>
+    <a href="{% url 'crops:cycle_list' %}" class="btn btn-sm btn-outline-success">View All Cycles &rarr;</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Crop</th>
+          <th>Farm Location</th>
+          <th>Planted Area</th>
+          <th>Sown Date</th>
+          <th>Est. Harvest</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in active_cycles %}
+        <tr>
+          <td class="fw-semibold">🌱 {{ c.crop.name }}</td>
+          <td>{{ c.farm.name }}</td>
+          <td>{{ c.area_planted_acres }} acres</td>
+          <td>{{ c.actual_sowing_date|default:c.planned_sowing_date }}</td>
+          <td>{{ c.expected_harvest_date|default:"-" }}</td>
+          <td>
+            <span class="badge bg-success-subtle text-success border border-success-subtle">
+              {{ c.get_status_display }}
+            </span>
+          </td>
+          <td class="text-end">
+            <a href="{% url 'crops:cycle_edit' c.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="text-center py-4 text-muted">
+            <i class="bi bi-inbox fs-2 text-secondary opacity-50 d-block mb-1"></i>
+            No active crop cycles currently. <a href="{% url 'crops:cycle_add' %}" class="text-success fw-semibold">Plant a new crop</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Chart.js 4.4 Data Islands -->
+{{ finance_chart|json_script:"finance-chart-data" }}
+{{ crop_chart|json_script:"crop-chart-data" }}
+
+<!-- Chart.js 4.4 CDN & Initializer -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const financeDataNode = document.getElementById("finance-chart-data");
+  const cropDataNode = document.getElementById("crop-chart-data");
+
+  const financeData = financeDataNode ? JSON.parse(financeDataNode.textContent) : { labels: [], sales: [], expenses: [], net: [] };
+  const cropData = cropDataNode ? JSON.parse(cropDataNode.textContent) : { labels: [], acres: [] };
+
+  // 1. Monthly Financial Chart
+  const finCtx = document.getElementById("monthlyFinanceChart");
+  if (finCtx) {
+    new Chart(finCtx, {
+      type: "bar",
+      data: {
+        labels: financeData.labels,
+        datasets: [
+          {
+            label: "Sales (₹)",
+            data: financeData.sales,
+            backgroundColor: "#198754",
+            borderRadius: 6,
+            order: 2
+          },
+          {
+            label: "Expenses (₹)",
+            data: financeData.expenses,
+            backgroundColor: "#fd7e14",
+            borderRadius: 6,
+            order: 3
+          },
+          {
+            label: "Net Profit (₹)",
+            data: financeData.net,
+            type: "line",
+            borderColor: "#0d6efd",
+            backgroundColor: "#0d6efd",
+            borderWidth: 2,
+            tension: 0.3,
+            fill: false,
+            order: 1
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: "top",
+            labels: { boxWidth: 12, font: { size: 12 } }
+          },
+          tooltip: {
+            callbacks: {
+              label: function (ctx) {
+                return ctx.dataset.label + ": ₹" + Number(ctx.raw).toLocaleString();
+              }
+            }
+          }
+        },
+        scales: {
+          x: { grid: { display: false } },
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: function (val) {
+                return "₹" + val.toLocaleString();
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // 2. Crop Acreage Distribution Chart
+  const cropCtx = document.getElementById("cropDistributionChart");
+  if (cropCtx && cropData.labels && cropData.labels.length > 0) {
+    new Chart(cropCtx, {
+      type: "doughnut",
+      data: {
+        labels: cropData.labels,
+        datasets: [{
+          data: cropData.acres,
+          backgroundColor: [
+            "#198754", "#20c997", "#0d6efd", "#6f42c1",
+            "#fd7e14", "#ffc107", "#0dcaf0", "#d63384"
+          ],
+          borderWidth: 2,
+          borderColor: "#ffffff"
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: { boxWidth: 12, font: { size: 11 } }
+          },
+          tooltip: {
+            callbacks: {
+              label: function (ctx) {
+                return ctx.label + ": " + ctx.raw + " acres";
+              }
+            }
+          }
+        },
+        cutout: "65%"
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

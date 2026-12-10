@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}Edit {{ object.crop.name }}{% else %}Plan New Crop Cycle{% endif %} | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white border-bottom py-3">
+        <h4 class="fw-bold mb-1">
+          🌱 {% if object %}Edit Crop Cycle: {{ object.crop.name }}{% else %}Plan New Crop Cycle{% endif %}
+        </h4>
+        <p class="text-muted mb-0 small">
+          Assign a crop to your farm land, schedule sowing and harvest windows, and set up growth milestones.
+        </p>
+      </div>
+      <div class="card-body p-4">
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">
+            {{ form.non_field_errors }}
+          </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+
+          <!-- Section 1: Farm and Crop Selection -->
+          <h6 class="fw-bold text-success border-bottom pb-2 mb-3">1. Farm Land & Crop Variety</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Select Farm <span class="text-danger">*</span></label>
+              {{ form.farm }}
+              {% if form.farm.errors %}<div class="text-danger small mt-1">{{ form.farm.errors }}</div>{% endif %}
+              <div class="form-text small">Which piece of land are you planting this crop on?</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Crop Variety <span class="text-danger">*</span></label>
+              {{ form.crop }}
+              {% if form.crop.errors %}<div class="text-danger small mt-1">{{ form.crop.errors }}</div>{% endif %}
+              <div class="form-text small">Select from the master catalog of verified crops.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Planted Area (Acres) <span class="text-danger">*</span></label>
+              {{ form.area_planted_acres }}
+              {% if form.area_planted_acres.errors %}<div class="text-danger small mt-1">{{ form.area_planted_acres.errors }}</div>{% endif %}
+              <div class="form-text small">Must not exceed the selected farm's total acreage.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Cycle Status</label>
+              {{ form.status }}
+              {% if form.status.errors %}<div class="text-danger small mt-1">{{ form.status.errors }}</div>{% endif %}
+            </div>
+          </div>
+
+          <!-- Section 2: Timeline & Dates -->
+          <h6 class="fw-bold text-success border-bottom pb-2 mb-3">2. Sowing & Harvest Schedule</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Planned Sowing Date <span class="text-danger">*</span></label>
+              {{ form.planned_sowing_date }}
+              {% if form.planned_sowing_date.errors %}<div class="text-danger small mt-1">{{ form.planned_sowing_date.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Actual Sowing Date (Optional)</label>
+              {{ form.actual_sowing_date }}
+              {% if form.actual_sowing_date.errors %}<div class="text-danger small mt-1">{{ form.actual_sowing_date.errors }}</div>{% endif %}
+              <div class="form-text small">Leave blank if the crop is not yet sown into the ground.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Expected Harvest Date (Optional)</label>
+              {{ form.expected_harvest_date }}
+              {% if form.expected_harvest_date.errors %}<div class="text-danger small mt-1">{{ form.expected_harvest_date.errors }}</div>{% endif %}
+              <div class="form-text small">Auto-calculated from crop average duration if left empty.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Actual Harvest Date (Optional)</label>
+              {{ form.actual_harvest_date }}
+              {% if form.actual_harvest_date.errors %}<div class="text-danger small mt-1">{{ form.actual_harvest_date.errors }}</div>{% endif %}
+            </div>
+          </div>
+
+          <!-- Section 3: Yield & Field Notes -->
+          <h6 class="fw-bold text-success border-bottom pb-2 mb-3">3. Yield & Agronomic Notes</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Yield Quantity (kg)</label>
+              {{ form.yield_quantity_kg }}
+              {% if form.yield_quantity_kg.errors %}<div class="text-danger small mt-1">{{ form.yield_quantity_kg.errors }}</div>{% endif %}
+              <div class="form-text small">Record final harvested weight upon cycle completion.</div>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label fw-semibold">Field Observations & Notes</label>
+              {{ form.notes }}
+              {% if form.notes.errors %}<div class="text-danger small mt-1">{{ form.notes.errors }}</div>{% endif %}
+            </div>
+          </div>
+
+          {% if form.generate_default_stages %}
+          <div class="card bg-success-subtle border-success-subtle p-3 mb-4">
+            <div class="form-check">
+              {{ form.generate_default_stages }}
+              <label class="form-check-label fw-semibold text-success-emphasis" for="{{ form.generate_default_stages.id_for_label }}">
+                {{ form.generate_default_stages.label }}
+              </label>
+              <div class="form-text small text-success-emphasis">
+                {{ form.generate_default_stages.help_text }}
+              </div>
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="{% url 'crops:cycle_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-success px-4">
+              <i class="bi bi-check-lg me-1"></i> {% if object %}Update Cycle{% else %}Save & Create Cycle{% endif %}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

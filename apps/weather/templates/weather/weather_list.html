@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}Weather & Irrigation Advisory | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">🌦️ Weather & Agro-Climate Advisory</h3>
+    <p class="text-muted mb-0 small">
+      Real-time observations, location forecasts, extreme weather warnings, and smart irrigation guidance.
+    </p>
+  </div>
+  <div>
+    <a href="{% url 'irrigation:schedule_list' %}" class="btn btn-outline-primary btn-sm shadow-sm">
+      <i class="bi bi-droplet-half me-1"></i> Manage Irrigation Schedules &rarr;
+    </a>
+  </div>
+</div>
+
+<!-- Active Weather Alerts Banner -->
+{% if alerts %}
+<div class="mb-4">
+  {% for alert in alerts %}
+  <div class="alert {% if alert.severity == 'severe' or alert.severity == 'high' %}alert-danger{% else %}alert-warning{% endif %} d-flex justify-content-between align-items-center shadow-sm mb-2" role="alert">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-triangle-fill fs-4 {% if alert.severity == 'severe' or alert.severity == 'high' %}text-danger{% else %}text-warning{% endif %}"></i>
+      <div>
+        <strong class="d-block">[{{ alert.severity|upper }}] {{ alert.title }} &bull; {{ alert.farm.name }}</strong>
+        <span class="small">{{ alert.description }} (Issued: {{ alert.issued_at|date:"M d, H:i" }})</span>
+      </div>
+    </div>
+    <form method="post" action="{% url 'weather:alert_dismiss' alert.pk %}" class="ms-2">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-outline-dark" title="Acknowledge & Dismiss">Dismiss</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Farm-by-Farm Weather & Advisory Cards -->
+<div class="mb-5">
+  {% for item in farm_weather_data %}
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-white py-3 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+      <div>
+        <h5 class="fw-bold mb-0 text-dark">
+          <i class="bi bi-geo-alt-fill text-success me-1"></i>{{ item.farm.name }}
+        </h5>
+        <small class="text-muted">
+          {{ item.farm.village|default:"" }} {{ item.farm.district }}, {{ item.farm.state }}
+          {% if item.has_coordinates %}
+            &bull; GPS: {{ item.farm.latitude }}, {{ item.farm.longitude }}
+          {% else %}
+            &bull; <span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>Coordinates missing (Set latitude/longitude in farm edit)</span>
+          {% endif %}
+        </small>
+      </div>
+      <div>
+        <form method="post" action="{% url 'weather:refresh' item.farm.pk %}" class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-success shadow-sm">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh Live Weather
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card-body p-4">
+      <div class="row g-4 align-items-center">
+        <!-- Current Observation -->
+        <div class="col-lg-4 border-end-lg">
+          {% if item.latest %}
+            <div class="d-flex align-items-center gap-3 mb-2">
+              <div class="fs-1 fw-bold text-dark">{{ item.latest.temperature_celsius }}°C</div>
+              <div>
+                <span class="badge bg-light text-muted border text-capitalize d-block">{{ item.latest.condition }}</span>
+                {% if item.latest.condition_description %}
+                  <small class="text-muted text-capitalize">{{ item.latest.condition_description }}</small>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="row g-2 text-muted small mb-3">
+              <div class="col-6"><i class="bi bi-droplet text-primary me-1"></i>Humidity: <strong>{{ item.latest.humidity_percent }}%</strong></div>
+              <div class="col-6"><i class="bi bi-cloud-rain text-info me-1"></i>Rain (1h): <strong>{{ item.latest.rainfall_mm }} mm</strong></div>
+              <div class="col-6"><i class="bi bi-wind text-secondary me-1"></i>Wind: <strong>{{ item.latest.wind_speed_kmph|default:"0" }} km/h</strong></div>
+              <div class="col-6"><i class="bi bi-thermometer-half text-danger me-1"></i>Feels like: <strong>{{ item.latest.feels_like_celsius|default:item.latest.temperature_celsius }}°C</strong></div>
+            </div>
+
+            <div class="small">
+              {% if item.latest.is_stale %}
+                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                  <i class="bi bi-clock-history me-1"></i>Observed {{ item.latest.age_humanized }} (Cached)
+                </span>
+              {% else %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                  <i class="bi bi-check-circle me-1"></i>Live Observation ({{ item.latest.age_humanized }})
+                </span>
+              {% endif %}
+            </div>
+          {% else %}
+            <div class="text-center py-4 text-muted">
+              <i class="bi bi-cloud-slash fs-1 text-secondary opacity-50 d-block mb-2"></i>
+              <h6 class="fw-bold">No observations recorded</h6>
+              <small class="d-block mb-2">Click "Refresh Live Weather" to fetch from OpenWeatherMap.</small>
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Smart Irrigation Weather Advisory -->
+        <div class="col-lg-8">
+          <div class="alert alert-{{ item.advisory.badge_class }} mb-3 border shadow-sm">
+            <h6 class="fw-bold mb-1">{{ item.advisory.title }}</h6>
+            <p class="mb-0 small">{{ item.advisory.reason }}</p>
+          </div>
+
+          <!-- 5-Day Forecast Grid -->
+          <h6 class="fw-bold text-muted small text-uppercase mb-2">
+            <i class="bi bi-calendar3 me-1"></i>Location 5-Day Forecast
+          </h6>
+          <div class="row g-2">
+            {% for fc in item.forecasts %}
+            <div class="col text-center">
+              <div class="border rounded p-2 bg-light h-100">
+                <span class="fw-bold small d-block">{{ fc.forecast_date|date:"D" }}</span>
+                <span class="text-muted" style="font-size: 0.75rem;">{{ fc.forecast_date|date:"M d" }}</span>
+                <div class="my-1">
+                  {% if "Rain" in fc.condition %}
+                    <i class="bi bi-cloud-rain-fill text-primary fs-5"></i>
+                  {% elif "Cloud" in fc.condition %}
+                    <i class="bi bi-cloud-sun-fill text-warning fs-5"></i>
+                  {% else %}
+                    <i class="bi bi-sun-fill text-warning fs-5"></i>
+                  {% endif %}
+                </div>
+                <div class="small fw-semibold">{{ fc.temp_max_celsius|floatformat:0 }}° / {{ fc.temp_min_celsius|floatformat:0 }}°</div>
+                {% if fc.rainfall_expected_mm > 0 %}
+                  <div class="text-primary fw-semibold" style="font-size: 0.7rem;">{{ fc.rainfall_expected_mm }} mm</div>
+                {% else %}
+                  <div class="text-muted" style="font-size: 0.7rem;">0 mm</div>
+                {% endif %}
+              </div>
+            </div>
+            {% empty %}
+            <div class="col-12 text-muted small p-2 bg-light border rounded text-center">
+              No 5-day forecast cached. Click "Refresh Live Weather" to synchronize.
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="card p-5 text-center text-muted shadow-sm">
+    <i class="bi bi-geo-alt fs-1 text-secondary opacity-50 d-block mb-2"></i>
+    <h5 class="fw-bold">No farms registered</h5>
+    <p class="small">Add a farm with coordinates to enable location-based weather tracking.</p>
+    <a href="{% url 'farmers:farm_add' %}" class="btn btn-success btn-sm align-self-center">+ Add Farm</a>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Historical Observations Log -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom py-3">
+    <h6 class="fw-bold mb-0">
+      <i class="bi bi-clock-history text-secondary me-2"></i>Historical Weather Observations Log
+    </h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Farm</th>
+          <th>Recorded At</th>
+          <th>Temperature</th>
+          <th>Humidity</th>
+          <th>Rainfall</th>
+          <th>Wind Speed</th>
+          <th>Condition</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td class="fw-semibold">{{ r.farm.name }}</td>
+          <td>{{ r.recorded_at|date:"d M Y, H:i" }}</td>
+          <td><strong>{{ r.temperature_celsius }}°C</strong> <small class="text-muted">({{ r.feels_like_celsius|default:r.temperature_celsius }}°C)</small></td>
+          <td>{{ r.humidity_percent }}%</td>
+          <td>{{ r.rainfall_mm }} mm</td>
+          <td>{{ r.wind_speed_kmph|default:"0" }} km/h</td>
+          <td>
+            <span class="badge bg-light text-muted border text-capitalize">{{ r.condition }}</span>
+            {% if r.condition_description %}<small class="text-muted ms-1">{{ r.condition_description }}</small>{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="text-center py-4 text-muted">No historical weather observations recorded yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Pagination -->
+{% if is_paginated %}
+<nav class="d-flex justify-content-center">
+  <ul class="pagination pagination-sm">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">&laquo; Previous</a></li>
+    {% endif %}
+    <li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next &raquo;</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

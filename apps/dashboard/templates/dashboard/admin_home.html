@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}Admin Overview | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">
+      🛠️ System Administration & Agro-Analytics
+    </h3>
+    <p class="text-muted mb-0 small">
+      Platform-wide operations, active acreage, financial volume, and farmer activity.
+    </p>
+  </div>
+  <div>
+    <a href="/admin/" class="btn btn-outline-dark btn-sm shadow-sm" target="_blank">
+      <i class="bi bi-shield-lock me-1"></i> Open Django Admin &rarr;
+    </a>
+  </div>
+</div>
+
+<!-- Platform Metric Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-md-4 col-xl-2">
+    <div class="card stat-card card-hover h-100">
+      <span class="label">Total Farmers</span>
+      <div class="value text-success">{{ total_farmers }}</div>
+      <div class="sub-metric text-muted small"><i class="bi bi-people me-1"></i>Active accounts</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-4 col-xl-2">
+    <div class="card stat-card card-hover h-100">
+      <span class="label">Total Farms</span>
+      <div class="value text-primary">{{ total_farms }}</div>
+      <div class="sub-metric text-muted small"><i class="bi bi-geo-alt me-1"></i>{{ total_land_acres }} acres</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-4 col-xl-2">
+    <div class="card stat-card card-hover h-100">
+      <span class="label">Active Crops</span>
+      <div class="value text-success">{{ active_cycles_count }}</div>
+      <div class="sub-metric text-muted small"><i class="bi bi-tree me-1"></i>{{ planted_acres }} ac planted</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-4 col-xl-2">
+    <div class="card stat-card card-hover h-100">
+      <span class="label">Platform Sales</span>
+      <div class="value text-info">{{ total_sales }}</div>
+      <div class="sub-metric text-muted small"><i class="bi bi-cart me-1"></i>Completed deals</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-4 col-xl-2">
+    <div class="card stat-card card-hover h-100">
+      <span class="label">Gross Revenue</span>
+      <div class="value text-success">₹{{ total_revenue|floatformat:0 }}</div>
+      <div class="sub-metric text-muted small"><i class="bi bi-wallet2 me-1"></i>Net: ₹{{ net_profit|floatformat:0 }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-4 col-xl-2">
+    <div class="card stat-card card-hover h-100">
+      <span class="label">Health Scans</span>
+      <div class="value text-warning-emphasis">{{ total_scans }}</div>
+      <div class="sub-metric text-muted small">
+        <i class="bi bi-exclamation-triangle text-danger me-1"></i>{{ unhealthy_scans }} diseased
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js Row -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card p-3 h-100 shadow-sm">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-bar-chart-line text-success me-2"></i>Platform Monthly Sales & Expenses (Last 6 Months)
+        </h6>
+        <span class="badge bg-light text-muted border">System-wide</span>
+      </div>
+      <div class="chart-container" style="position: relative; height: 260px;">
+        <canvas id="adminFinanceChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card p-3 h-100 shadow-sm">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-pie-chart text-primary me-2"></i>Crop Cultivation Share
+        </h6>
+        <span class="badge bg-light text-muted border">Acres</span>
+      </div>
+      <div class="chart-container d-flex align-items-center justify-content-center" style="position: relative; height: 260px;">
+        {% if crop_chart.has_data %}
+          <canvas id="adminCropChart"></canvas>
+        {% else %}
+          <div class="text-center text-muted p-4">
+            <i class="bi bi-pie-chart fs-1 text-secondary opacity-50 d-block mb-2"></i>
+            <p class="mb-0">No crop acreage recorded on platform.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tables Breakdown Row -->
+<div class="row g-3">
+  <!-- Top Farmers Leaderboard -->
+  <div class="col-lg-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-trophy text-warning me-2"></i>Top Producers by Revenue
+        </h6>
+        <span class="badge bg-light text-muted border">Leaderboard</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Farmer</th>
+              <th class="text-end">Total Revenue</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in top_farmers_by_revenue %}
+            <tr>
+              <td>
+                <i class="bi bi-person-circle text-secondary me-1"></i>
+                <strong>{{ f.farmer__first_name }} {{ f.farmer__last_name }}</strong>
+                <span class="text-muted small">(@{{ f.farmer__username }})</span>
+              </td>
+              <td class="text-end fw-bold text-success">₹{{ f.revenue|floatformat:2 }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="2" class="text-center py-4 text-muted">No sales transactions logged yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Crop Cycle Status Breakdown -->
+  <div class="col-lg-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-list-stars text-primary me-2"></i>Crop Cycles by Status
+        </h6>
+        <span class="badge bg-light text-muted border">Platform Total</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Status</th>
+              <th class="text-end">Cycle Count</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in crops_by_status %}
+            <tr>
+              <td>
+                <span class="badge bg-secondary-subtle text-secondary border text-capitalize">
+                  {{ c.status }}
+                </span>
+              </td>
+              <td class="text-end fw-semibold">{{ c.count }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="2" class="text-center py-4 text-muted">No crop cycles active.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js 4.4 Data Islands -->
+{{ finance_chart|json_script:"admin-finance-chart-data" }}
+{{ crop_chart|json_script:"admin-crop-chart-data" }}
+
+<!-- Chart.js 4.4 CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const financeDataNode = document.getElementById("admin-finance-chart-data");
+  const cropDataNode = document.getElementById("admin-crop-chart-data");
+
+  const financeData = financeDataNode ? JSON.parse(financeDataNode.textContent) : { labels: [], sales: [], expenses: [] };
+  const cropData = cropDataNode ? JSON.parse(cropDataNode.textContent) : { labels: [], acres: [] };
+
+  const finCtx = document.getElementById("adminFinanceChart");
+  if (finCtx) {
+    new Chart(finCtx, {
+      type: "bar",
+      data: {
+        labels: financeData.labels,
+        datasets: [
+          {
+            label: "Sales (₹)",
+            data: financeData.sales,
+            backgroundColor: "#198754",
+            borderRadius: 6
+          },
+          {
+            label: "Expenses (₹)",
+            data: financeData.expenses,
+            backgroundColor: "#fd7e14",
+            borderRadius: 6
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { grid: { display: false } },
+          y: { beginAtZero: true }
+        }
+      }
+    });
+  }
+
+  const cropCtx = document.getElementById("adminCropChart");
+  if (cropCtx && cropData.labels && cropData.labels.length > 0) {
+    new Chart(cropCtx, {
+      type: "doughnut",
+      data: {
+        labels: cropData.labels,
+        datasets: [{
+          data: cropData.acres,
+          backgroundColor: [
+            "#198754", "#20c997", "#0d6efd", "#6f42c1",
+            "#fd7e14", "#ffc107", "#0dcaf0", "#d63384"
+          ]
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "65%"
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

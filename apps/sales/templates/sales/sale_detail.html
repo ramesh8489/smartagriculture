@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Invoice #{{ sale.invoice.invoice_number|default:sale.pk }} | FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <!-- Header Actions -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{% url 'sales:sale_list' %}" class="text-decoration-none">Sales</a></li>
+            <li class="breadcrumb-item active">Invoice #{{ sale.invoice.invoice_number|default:sale.pk }}</li>
+          </ol>
+        </nav>
+        <h2 class="h4 fw-bold text-dark mb-0">Harvest Sales Invoice</h2>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'sales:invoice' sale.pk %}" class="btn btn-primary btn-sm" target="_blank">
+          <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF Invoice
+        </a>
+        <a href="{% url 'sales:sale_edit' sale.pk %}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-pencil me-1"></i>Edit
+        </a>
+        <a href="{% url 'sales:sale_delete' sale.pk %}" class="btn btn-outline-danger btn-sm">
+          <i class="bi bi-trash me-1"></i>Delete
+        </a>
+      </div>
+    </div>
+
+    <!-- Official Invoice Document Container -->
+    <div class="card border-0 shadow-sm p-4 bg-white mb-4">
+      <!-- Invoice Header Banner -->
+      <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+        <div>
+          <span class="badge bg-success-subtle text-success fs-6 fw-bold mb-2">🌾 FarmMgmt Enterprise</span>
+          <h4 class="fw-bold text-dark mb-1">Invoice: {{ sale.invoice.invoice_number }}</h4>
+          <div class="small text-muted">Transaction Date: {{ sale.sale_date|date:"d F Y" }}</div>
+        </div>
+        <div class="text-end">
+          <span class="badge {% if sale.payment_status == 'paid' %}bg-success{% elif sale.payment_status == 'partial' %}bg-warning text-dark{% else %}bg-danger{% endif %} fs-6 px-3 py-2 text-uppercase">
+            {{ sale.get_payment_status_display }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Parties Row -->
+      <div class="row g-4 mb-4">
+        <div class="col-sm-6">
+          <h6 class="text-muted text-uppercase small fw-bold mb-2">Seller / Producer</h6>
+          <div class="fw-bold text-dark fs-6">{{ sale.farmer.get_full_name|default:sale.farmer.username }}</div>
+          {% if sale.farmer.phone_number %}
+            <div class="small text-muted"><i class="bi bi-telephone me-1"></i>{{ sale.farmer.phone_number }}</div>
+          {% endif %}
+          {% if sale.farmer.district %}
+            <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>{{ sale.farmer.district }}, {{ sale.farmer.state }}</div>
+          {% endif %}
+        </div>
+
+        <div class="col-sm-6 text-sm-end">
+          <h6 class="text-muted text-uppercase small fw-bold mb-2">Billed To (Customer)</h6>
+          <div class="fw-bold text-dark fs-6">{{ sale.buyer.name }}</div>
+          {% if sale.buyer.company_name %}
+            <div class="small text-dark fw-semibold">{{ sale.buyer.company_name }}</div>
+          {% endif %}
+          {% if sale.buyer.phone_number %}
+            <div class="small text-muted"><i class="bi bi-telephone me-1"></i>{{ sale.buyer.phone_number }}</div>
+          {% endif %}
+          {% if sale.buyer.gst_number %}
+            <div class="small text-muted">GSTIN: {{ sale.buyer.gst_number }}</div>
+          {% endif %}
+          {% if sale.buyer.address %}
+            <div class="small text-muted">{{ sale.buyer.address }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Line Items Table -->
+      <div class="table-responsive mb-4">
+        <table class="table table-bordered align-middle mb-0">
+          <thead class="table-light small text-uppercase text-muted">
+            <tr>
+              <th>Commodity / Description</th>
+              <th class="text-end">Quantity (kg)</th>
+              <th class="text-end">Quantity (qtl)</th>
+              <th class="text-end">Unit Price</th>
+              <th class="text-end">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <strong class="text-dark">{{ sale.crop.name }}</strong>
+                <div class="small text-muted">{{ sale.crop.get_category_display }}</div>
+              </td>
+              <td class="text-end">{{ sale.quantity_kg|floatformat:2 }} kg</td>
+              <td class="text-end">{{ sale.quantity_quintals|floatformat:2 }} qtl</td>
+              <td class="text-end">₹{{ sale.price_per_kg|floatformat:2 }} / kg</td>
+              <td class="text-end fw-semibold">₹{{ sale.subtotal|floatformat:2 }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Totals & Balances -->
+      <div class="row justify-content-end mb-4">
+        <div class="col-md-6">
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Subtotal:</span>
+              <span>₹{{ sale.subtotal|floatformat:2 }}</span>
+            </li>
+            {% if sale.discount_amount > 0 %}
+            <li class="list-group-item d-flex justify-content-between px-0 text-danger">
+              <span>Discount Allowed:</span>
+              <span>-₹{{ sale.discount_amount|floatformat:2 }}</span>
+            </li>
+            {% endif %}
+            <li class="list-group-item d-flex justify-content-between px-0 fs-6 fw-bold">
+              <span>Total Invoice Amount:</span>
+              <span class="text-success">₹{{ sale.total_amount|floatformat:2 }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0 text-muted">
+              <span>Amount Received:</span>
+              <span>₹{{ sale.amount_paid|floatformat:2 }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0 fw-bold fs-6 {% if sale.balance_due > 0 %}text-danger{% else %}text-success{% endif %}">
+              <span>Balance Due:</span>
+              <span>₹{{ sale.balance_due|floatformat:2 }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      {% if sale.notes %}
+      <div class="p-3 bg-light rounded small text-muted">
+        <strong>Notes / Terms:</strong> {{ sale.notes }}
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

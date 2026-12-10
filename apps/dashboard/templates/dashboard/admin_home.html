@@ -2,7 +2,7 @@
 {% block title %}Admin Overview | Smart FarmMgmt{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+<div class="dashboard-hero-banner d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
   <div>
     <h3 class="fw-bold mb-1">
       🛠️ System Administration & Agro-Analytics
@@ -12,7 +12,7 @@
     </p>
   </div>
   <div>
-    <a href="/admin/" class="btn btn-outline-dark btn-sm shadow-sm" target="_blank">
+    <a href="/admin/" class="btn btn-dark btn-sm shadow-sm" target="_blank">
       <i class="bi bi-shield-lock me-1"></i> Open Django Admin &rarr;
     </a>
   </div>
@@ -31,14 +31,14 @@
     <div class="card stat-card card-hover h-100">
       <span class="label">Total Farms</span>
       <div class="value text-primary">{{ total_farms }}</div>
-      <div class="sub-metric text-muted small"><i class="bi bi-geo-alt me-1"></i>{{ total_land_acres }} acres</div>
+      <div class="sub-metric text-muted small"><i class="bi bi-geo-alt me-1"></i>{{ total_land_acres }} <span data-ta="ஏக்கர்">acres</span></div>
     </div>
   </div>
   <div class="col-sm-6 col-md-4 col-xl-2">
     <div class="card stat-card card-hover h-100">
       <span class="label">Active Crops</span>
       <div class="value text-success">{{ active_cycles_count }}</div>
-      <div class="sub-metric text-muted small"><i class="bi bi-tree me-1"></i>{{ planted_acres }} ac planted</div>
+      <div class="sub-metric text-muted small"><i class="bi bi-tree me-1"></i>{{ planted_acres }} <span data-ta="ஏக்கர் சாகுபடி">ac planted</span></div>
     </div>
   </div>
   <div class="col-sm-6 col-md-4 col-xl-2">
@@ -52,7 +52,7 @@
     <div class="card stat-card card-hover h-100">
       <span class="label">Gross Revenue</span>
       <div class="value text-success">₹{{ total_revenue|floatformat:0 }}</div>
-      <div class="sub-metric text-muted small"><i class="bi bi-wallet2 me-1"></i>Net: ₹{{ net_profit|floatformat:0 }}</div>
+      <div class="sub-metric text-muted small"><i class="bi bi-wallet2 me-1"></i><span data-ta="நிகர:">Net:</span> ₹{{ net_profit|floatformat:0 }}</div>
     </div>
   </div>
   <div class="col-sm-6 col-md-4 col-xl-2">
@@ -60,7 +60,7 @@
       <span class="label">Health Scans</span>
       <div class="value text-warning-emphasis">{{ total_scans }}</div>
       <div class="sub-metric text-muted small">
-        <i class="bi bi-exclamation-triangle text-danger me-1"></i>{{ unhealthy_scans }} diseased
+        <i class="bi bi-exclamation-triangle text-danger me-1"></i>{{ unhealthy_scans }} <span data-ta="நோயுற்றவை">diseased</span>
       </div>
     </div>
   </div>

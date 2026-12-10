@@ -3,26 +3,26 @@
 
 {% block content %}
 <!-- Welcome & Quick Action Bar -->
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 page-header-stack">
+<div class="dashboard-hero-banner d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4 page-header-stack">
   <div>
     <h3 class="fw-bold mb-1">
-      Welcome back, {{ farmer.get_full_name|default:farmer.username }} 👨‍🌾
+      <span data-ta="நல்வரவு">Welcome back</span>, {{ farmer.get_full_name|default:farmer.username }} 👨‍🌾
     </h3>
     <p class="text-muted mb-0 small">
-      <i class="bi bi-calendar3 me-1"></i>Overview of your farms, active cycles, financial performance, and pending tasks.
+      <i class="bi bi-calendar3 me-1"></i><span data-ta="உங்கள் பண்ணைகள், நடப்பு பயிர்கள், நிதி நிலை மற்றும் நிலுவை பணிகளின் சுருக்கம்.">Overview of your farms, active cycles, financial performance, and pending tasks.</span>
     </p>
   </div>
   <div class="d-flex flex-wrap gap-2 btn-group-action">
-    <a href="{% url 'sales:sale_add' %}" class="btn btn-sm btn-success btn-quick-action shadow-sm">
+    <a href="{% url 'sales:sale_add' %}" class="btn btn-sm btn-success btn-quick-action">
       <i class="bi bi-cart-plus"></i> Record Sale
     </a>
-    <a href="{% url 'analytics:expense_add' %}" class="btn btn-sm btn-outline-warning text-dark btn-quick-action shadow-sm">
+    <a href="{% url 'analytics:expense_add' %}" class="btn btn-sm btn-outline-warning text-dark btn-quick-action bg-white">
       <i class="bi bi-receipt"></i> Log Expense
     </a>
-    <a href="{% url 'disease:scan_new' %}" class="btn btn-sm btn-outline-danger btn-quick-action shadow-sm">
+    <a href="{% url 'disease:scan_new' %}" class="btn btn-sm btn-outline-danger btn-quick-action bg-white">
       <i class="bi bi-upc-scan"></i> Scan Crop
     </a>
-    <a href="{% url 'farmers:farm_add' %}" class="btn btn-sm btn-outline-primary btn-quick-action shadow-sm">
+    <a href="{% url 'farmers:farm_add' %}" class="btn btn-sm btn-outline-primary btn-quick-action bg-white">
       <i class="bi bi-plus-circle"></i> Add Farm
     </a>
   </div>
@@ -50,14 +50,14 @@
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <span class="label">Land & Cultivation</span>
-          <div class="value">{{ planted_acres }} <span class="fs-6 fw-normal text-muted">/ {{ total_land_acres }} ac</span></div>
+          <div class="value">{{ planted_acres }} <span class="fs-6 fw-normal text-muted">/ {{ total_land_acres }} <span data-ta="ஏக்கர்">ac</span></span></div>
         </div>
         <div class="icon-wrapper bg-success-subtle text-success">
           <i class="bi bi-geo-alt"></i>
         </div>
       </div>
       <div class="sub-metric text-muted">
-        <i class="bi bi-pin-map text-success me-1"></i><strong>{{ farm_count }}</strong> registered farm{{ farm_count|pluralize }}
+        <i class="bi bi-pin-map text-success me-1"></i><strong>{{ farm_count }}</strong> <span data-ta="பதிவான பண்ணை(கள்)">registered farm{{ farm_count|pluralize }}</span>
       </div>
     </div>
   </div>
@@ -75,7 +75,7 @@
         </div>
       </div>
       <div class="sub-metric text-muted">
-        <i class="bi bi-basket text-success me-1"></i><strong>{{ harvested_yield|default:"0" }} kg</strong> harvested total
+        <i class="bi bi-basket text-success me-1"></i><strong>{{ harvested_yield|default:"0" }} kg</strong> <span data-ta="மொத்த அறுவடை">harvested total</span>
       </div>
     </div>
   </div>
@@ -94,11 +94,11 @@
       </div>
       <div class="sub-metric">
         {% if net_profit >= 0 %}
-          <span class="badge bg-success-subtle text-success"><i class="bi bi-arrow-up-right me-1"></i>Net +₹{{ net_profit|floatformat:0 }}</span>
+          <span class="badge bg-success-subtle text-success"><i class="bi bi-arrow-up-right me-1"></i><span data-ta="நிகர லாபம்">Net</span> +₹{{ net_profit|floatformat:0 }}</span>
         {% else %}
-          <span class="badge bg-danger-subtle text-danger"><i class="bi bi-arrow-down-right me-1"></i>Net -₹{{ net_profit|floatformat:0 }}</span>
+          <span class="badge bg-danger-subtle text-danger"><i class="bi bi-arrow-down-right me-1"></i><span data-ta="நிகர இழப்பு">Net</span> -₹{{ net_profit|floatformat:0 }}</span>
         {% endif %}
-        <span class="text-muted ms-1 small">Exp: ₹{{ total_expenses|floatformat:0 }}</span>
+        <span class="text-muted ms-1 small"><span data-ta="செலவு:">Exp:</span> ₹{{ total_expenses|floatformat:0 }}</span>
       </div>
     </div>
   </div>
@@ -116,7 +116,7 @@
         </div>
       </div>
       <div class="sub-metric text-muted">
-        <i class="bi bi-bell text-secondary me-1"></i><strong>{{ unread_notifications|length }}</strong> unread alert{{ unread_notifications|length|pluralize }}
+        <i class="bi bi-bell text-secondary me-1"></i><strong>{{ unread_notifications|length }}</strong> <span data-ta="படிக்காத எச்சரிக்கை(கள்)">unread alert{{ unread_notifications|length|pluralize }}</span>
       </div>
     </div>
   </div>
@@ -177,7 +177,7 @@
         <h6 class="fw-bold mb-0">
           <i class="bi bi-check2-circle text-warning me-2"></i>Pending Tasks & Upcoming Schedule
         </h6>
-        <span class="badge bg-warning-subtle text-warning-emphasis">{{ pending_tasks|length }} Pending</span>
+        <span class="badge bg-warning-subtle text-warning-emphasis">{{ pending_tasks|length }} <span data-ta="நிலுவை">Pending</span></span>
       </div>
       <div class="card-body p-0">
         <div class="list-group list-group-flush">

@@ -202,6 +202,13 @@
       return;
     }
 
+    document.querySelectorAll("[data-ta]").forEach(function (el) {
+      const taVal = el.getAttribute("data-ta");
+      if (taVal) {
+        el.textContent = taVal;
+      }
+    });
+
     const walker = document.createTreeWalker(
       document.body,
       NodeFilter.SHOW_TEXT,
@@ -212,7 +219,7 @@
           if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "CODE" || tag === "PRE") {
             return NodeFilter.FILTER_REJECT;
           }
-          if (node.parentElement.closest(".lang-switch-group")) {
+          if (node.parentElement.closest(".lang-switch-group") || node.parentElement.hasAttribute("data-ta")) {
             return NodeFilter.FILTER_REJECT;
           }
           return NodeFilter.FILTER_ACCEPT;

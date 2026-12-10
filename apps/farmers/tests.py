@@ -237,3 +237,111 @@ class LanguageSwitchTests(TestCase):
         )
         self.assertEqual(resp_en.status_code, 200)
         self.assertContains(resp_en, 'data-lang="en"')
+
+
+class AdminUserManagementTests(TestCase):
+    def setUp(self):
+        self.farmer = Farmer.objects.create_user(
+            username="dir_farmer", password="password123", role="farmer"
+        )
+        self.officer = Farmer.objects.create_user(
+            username="dir_officer", password="password123", role="officer"
+        )
+        self.admin = Farmer.objects.create_superuser(
+            username="dir_admin", password="password123", email="dir_admin@example.com", role="admin"
+        )
+
+        self.client_farmer = Client()
+        self.client_farmer.login(username="dir_farmer", password="password123")
+
+        self.client_officer = Client()
+        self.client_officer.login(username="dir_officer", password="password123")
+
+        self.client_admin = Client()
+        self.client_admin.login(username="dir_admin", password="password123")
+
+    def test_non_admin_cannot_access_admin_user_actions(self):
+        for client_obj in (self.client_farmer, self.client_officer):
+            self.assertEqual(
+                client_obj.get(reverse("farmers:admin_user_create")).status_code, 403
+            )
+            self.assertEqual(
+                client_obj.post(
+                    reverse("farmers:admin_user_role", kwargs={"pk": self.farmer.pk}),
+                    {"role": "officer"},
+                ).status_code,
+                403,
+            )
+            self.assertEqual(
+                client_obj.post(
+                    reverse("farmers:admin_user_toggle_active", kwargs={"pk": self.farmer.pk})
+                ).status_code,
+                403,
+            )
+
+    def test_admin_can_create_officer_and_update_role_and_status(self):
+        resp_create = self.client_admin.post(
+            reverse("farmers:admin_user_create"),
+            {
+                "username": "new_officer1",
+                "first_name": "Arun",
+                "last_name": "Kumar",
+                "email": "arun@example.com",
+                "phone_number": "9876543210",
+                "role": "officer",
+                "state": "Tamil Nadu",
+                "district": "Coimbatore",
+                "password1": "StrongPass@789",
+                "password2": "StrongPass@789",
+            },
+            follow=True,
+        )
+        self.assertEqual(resp_create.status_code, 200)
+        created = Farmer.objects.get(username="new_officer1")
+        self.assertEqual(created.role, "officer")
+        self.assertFalse(created.is_staff)
+        self.assertFalse(created.is_farmer)
+
+        # Promote to admin
+        resp_role = self.client_admin.post(
+            reverse("farmers:admin_user_role", kwargs={"pk": self.farmer.pk}),
+            {"role": "admin"},
+            follow=True,
+        )
+        self.assertEqual(resp_role.status_code, 200)
+        self.farmer.refresh_from_db()
+        self.assertEqual(self.farmer.role, "admin")
+        self.assertTrue(self.farmer.is_staff)
+
+        # Deactivate farmer
+        resp_toggle = self.client_admin.post(
+            reverse("farmers:admin_user_toggle_active", kwargs={"pk": self.farmer.pk}),
+            follow=True,
+        )
+        self.assertEqual(resp_toggle.status_code, 200)
+        self.farmer.refresh_from_db()
+        self.assertFalse(self.farmer.is_active)
+        self.assertTrue(AuditLog.objects.filter(object_repr="dir_farmer", action="SECURITY").exists())
+
+    def test_admin_cannot_demote_or_deactivate_self(self):
+        self.client_admin.post(
+            reverse("farmers:admin_user_role", kwargs={"pk": self.admin.pk}),
+            {"role": "farmer"},
+        )
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.role, "admin")
+
+        self.client_admin.post(
+            reverse("farmers:admin_user_toggle_active", kwargs={"pk": self.admin.pk})
+        )
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+
+    def test_directory_search_and_role_filter(self):
+        resp = self.client_admin.get(
+            reverse("farmers:directory"),
+            {"q": "dir_officer", "role": "officer", "status": "active"},
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "dir_officer")
+        self.assertNotContains(resp, "dir_farmer")

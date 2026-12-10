@@ -2,13 +2,15 @@ from django.contrib.auth import login
 from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
-from django.db.models import Q
+from django.db.models import Q, Count
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
+from django.views import View
 from django.views.generic import (
     CreateView, UpdateView, ListView, DeleteView, DetailView
 )
 
-from .forms import FarmerRegistrationForm, FarmerProfileForm, FarmForm
+from .forms import FarmerRegistrationForm, FarmerProfileForm, FarmForm, AdminUserCreateForm
 from .models import Farmer, Farm, AuditLog, log_activity
 from .permissions import (
     get_client_ip, OfficerRequiredMixin, AdminRequiredMixin, RoleRequiredMixin
@@ -197,7 +199,7 @@ class FarmDeleteView(LoginRequiredMixin, DeleteView):
         return response
 
 
-# Directory of farmers: Restricted to Agriculture Officers and Administrators
+# Directory of farmers & Admin User/Role Management
 class FarmerDirectoryView(OfficerRequiredMixin, ListView):
     model = Farmer
     template_name = "farmers/farmer_directory.html"
@@ -205,17 +207,150 @@ class FarmerDirectoryView(OfficerRequiredMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        qs = Farmer.objects.filter(is_farmer=True).order_by("-created_at")
+        user = self.request.user
+        if getattr(user, "is_admin_user", False):
+            qs = Farmer.objects.all()
+        else:
+            qs = Farmer.objects.filter(is_farmer=True)
+
+        qs = qs.annotate(farm_count=Count("farms")).order_by("-created_at")
+
         q = self.request.GET.get("q", "").strip()
+        role_filter = self.request.GET.get("role", "").strip()
+        status_filter = self.request.GET.get("status", "").strip()
+
         if q:
             qs = qs.filter(
                 Q(username__icontains=q)
                 | Q(first_name__icontains=q)
                 | Q(last_name__icontains=q)
+                | Q(email__icontains=q)
                 | Q(phone_number__icontains=q)
                 | Q(district__icontains=q)
             )
+        if getattr(user, "is_admin_user", False) and role_filter in {"farmer", "officer", "admin"}:
+            qs = qs.filter(role=role_filter)
+        if status_filter == "active":
+            qs = qs.filter(is_active=True)
+        elif status_filter == "inactive":
+            qs = qs.filter(is_active=False)
+
         return qs
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        is_admin = getattr(self.request.user, "is_admin_user", False)
+        base_qs = Farmer.objects.all() if is_admin else Farmer.objects.filter(is_farmer=True)
+        ctx.update({
+            "is_admin_manager": is_admin,
+            "role_choices": Farmer.ROLE_CHOICES,
+            "current_q": self.request.GET.get("q", ""),
+            "current_role": self.request.GET.get("role", ""),
+            "current_status": self.request.GET.get("status", ""),
+            "total_users": base_qs.count(),
+            "farmer_count": base_qs.filter(role="farmer").count(),
+            "officer_count": base_qs.filter(role="officer").count(),
+            "admin_count": base_qs.filter(role="admin").count(),
+            "active_count": base_qs.filter(is_active=True).count(),
+        })
+        return ctx
+
+
+class AdminUserCreateView(AdminRequiredMixin, CreateView):
+    """Allows administrators to create a new Farmer, Agriculture Officer, or Admin."""
+
+    model = Farmer
+    form_class = AdminUserCreateForm
+    template_name = "farmers/admin_user_form.html"
+    success_url = reverse_lazy("farmers:directory")
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        log_activity(
+            user=self.request.user,
+            action="CREATE",
+            model_name="Farmer",
+            object_id=self.object.pk,
+            object_repr=self.object.username,
+            details=f"Admin created user with role '{self.object.role}'",
+            ip_address=get_client_ip(self.request),
+        )
+        messages.success(
+            self.request,
+            f"Account '{self.object.username}' ({self.object.role_label}) created successfully.",
+        )
+        return response
+
+
+class AdminUserRoleUpdateView(AdminRequiredMixin, View):
+    """Updates a user's platform role (farmer/officer/admin) with self-lockout protection."""
+
+    def post(self, request, pk):
+        target = get_object_or_404(Farmer, pk=pk)
+        new_role = request.POST.get("role", "").strip()
+        valid_roles = {choice[0] for choice in Farmer.ROLE_CHOICES}
+
+        if new_role not in valid_roles:
+            messages.error(request, "Invalid role selected.")
+            return redirect("farmers:directory")
+
+        if target.pk == request.user.pk and new_role != "admin":
+            messages.warning(request, "You cannot remove your own Administrator role.")
+            return redirect("farmers:directory")
+
+        if target.is_superuser and not request.user.is_superuser:
+            messages.error(request, "Only a superuser can modify another superuser's role.")
+            return redirect("farmers:directory")
+
+        old_role = target.role
+        target.role = new_role
+        target.is_farmer = new_role == "farmer"
+        if not target.is_superuser:
+            target.is_staff = new_role == "admin"
+        target.save(update_fields=["role", "is_farmer", "is_staff"])
+
+        log_activity(
+            user=request.user,
+            action="UPDATE",
+            model_name="Farmer",
+            object_id=target.pk,
+            object_repr=target.username,
+            details=f"Role changed from '{old_role}' to '{new_role}'",
+            ip_address=get_client_ip(request),
+        )
+        messages.success(request, f"Updated '{target.username}' role to {target.role_label}.")
+        return redirect("farmers:directory")
+
+
+class AdminUserToggleActiveView(AdminRequiredMixin, View):
+    """Activates or deactivates a user account safely."""
+
+    def post(self, request, pk):
+        target = get_object_or_404(Farmer, pk=pk)
+
+        if target.pk == request.user.pk:
+            messages.warning(request, "You cannot deactivate your own active account.")
+            return redirect("farmers:directory")
+
+        if target.is_superuser and not request.user.is_superuser:
+            messages.error(request, "Only a superuser can deactivate another superuser.")
+            return redirect("farmers:directory")
+
+        target.is_active = not target.is_active
+        target.save(update_fields=["is_active"])
+        state_label = "activated" if target.is_active else "deactivated"
+
+        log_activity(
+            user=request.user,
+            action="SECURITY",
+            model_name="Farmer",
+            object_id=target.pk,
+            object_repr=target.username,
+            details=f"Account {state_label} by admin {request.user.username}",
+            ip_address=get_client_ip(request),
+        )
+        messages.success(request, f"User '{target.username}' has been {state_label}.")
+        return redirect("farmers:directory")
 
 
 # Activity Audit Log View for Administrators and Agriculture Officers

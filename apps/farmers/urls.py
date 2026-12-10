@@ -10,6 +10,9 @@ urlpatterns = [
     path("profile/", views.ProfileView.as_view(), name="profile"),
     path("profile/edit/", views.ProfileEditView.as_view(), name="profile_edit"),
     path("directory/", views.FarmerDirectoryView.as_view(), name="directory"),
+    path("directory/create/", views.AdminUserCreateView.as_view(), name="admin_user_create"),
+    path("directory/<int:pk>/role/", views.AdminUserRoleUpdateView.as_view(), name="admin_user_role"),
+    path("directory/<int:pk>/toggle-active/", views.AdminUserToggleActiveView.as_view(), name="admin_user_toggle_active"),
     path("audit-logs/", views.AuditLogListView.as_view(), name="audit_logs"),
 
     path("farms/", views.FarmListView.as_view(), name="farm_list"),

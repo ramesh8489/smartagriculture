@@ -11,8 +11,17 @@
       Platform-wide operations, active acreage, financial volume, and farmer activity.
     </p>
   </div>
-  <div>
-    <a href="/admin/" class="btn btn-dark btn-sm shadow-sm" target="_blank">
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'farmers:directory' %}" class="btn btn-success btn-sm btn-quick-action">
+      <i class="bi bi-people-fill me-1"></i> <span data-ta="பயனர் மேலாண்மை">Manage Users & Roles</span>
+    </a>
+    <a href="{% url 'farmers:admin_user_create' %}" class="btn btn-outline-success btn-sm btn-quick-action bg-white">
+      <i class="bi bi-person-plus me-1"></i> <span data-ta="புதிய பயனர்">Add User</span>
+    </a>
+    <a href="{% url 'farmers:audit_logs' %}" class="btn btn-outline-secondary btn-sm btn-quick-action bg-white">
+      <i class="bi bi-shield-check me-1"></i> <span data-ta="செயல்பாட்டு பதிவுகள்">Audit Logs</span>
+    </a>
+    <a href="/admin/" class="btn btn-dark btn-sm btn-quick-action" target="_blank">
       <i class="bi bi-shield-lock me-1"></i> Open Django Admin &rarr;
     </a>
   </div>

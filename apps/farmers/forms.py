@@ -81,6 +81,32 @@ class FarmerProfileForm(forms.ModelForm):
         self.fields["district"].widget.choices = [("", "-- Select District --")] + [(d, d) for d in districts]
 
 
+class AdminUserCreateForm(FarmerRegistrationForm):
+    """Allows administrators to create Farmer, Officer, or Admin accounts."""
+
+    role = forms.ChoiceField(
+        choices=Farmer.ROLE_CHOICES,
+        initial="farmer",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
+    class Meta(FarmerRegistrationForm.Meta):
+        fields = [
+            "username", "first_name", "last_name", "email", "phone_number",
+            "role", "state", "district", "password1", "password2",
+        ]
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        role = self.cleaned_data.get("role", "farmer")
+        user.role = role
+        user.is_farmer = role == "farmer"
+        user.is_staff = role == "admin"
+        if commit:
+            user.save()
+        return user
+
+
 class FarmForm(forms.ModelForm):
     state = forms.ChoiceField(
         choices=STATE_CHOICES,
@@ -103,3 +129,29 @@ class FarmForm(forms.ModelForm):
         selected_state = (self.data.get("state") if self.data else None) or (self.instance.state if self.instance and self.instance.state else "Tamil Nadu")
         districts = INDIA_STATES_DISTRICTS.get(selected_state, INDIA_STATES_DISTRICTS["Tamil Nadu"])
         self.fields["district"].widget.choices = [("", "-- Select District --")] + [(d, d) for d in districts]
+
+
+class AdminUserCreateForm(FarmerRegistrationForm):
+    """Allows administrators to create Farmer, Officer, or Admin accounts."""
+
+    role = forms.ChoiceField(
+        choices=Farmer.ROLE_CHOICES,
+        initial="farmer",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
+    class Meta(FarmerRegistrationForm.Meta):
+        fields = [
+            "username", "first_name", "last_name", "email", "phone_number",
+            "role", "state", "district", "password1", "password2",
+        ]
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        role = self.cleaned_data.get("role", "farmer")
+        user.role = role
+        user.is_farmer = role == "farmer"
+        user.is_staff = role == "admin"
+        if commit:
+            user.save()
+        return user

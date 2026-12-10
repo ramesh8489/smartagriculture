@@ -144,6 +144,11 @@
             {% if is_officer_user %}
             <li><hr class="dropdown-divider"></li>
             <li>
+              <a class="dropdown-item" href="{% url 'farmers:directory' %}">
+                <i class="bi bi-people"></i> <span data-ta="பயனர் & விவசாயி பட்டியல்">User & Farmer Directory</span>
+              </a>
+            </li>
+            <li>
               <a class="dropdown-item" href="{% url 'farmers:audit_logs' %}">
                 <i class="bi bi-shield-check"></i> Audit Activity Logs
               </a>

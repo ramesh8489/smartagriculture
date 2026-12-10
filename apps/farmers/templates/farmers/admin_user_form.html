@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Create User Account | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-2">
+  <div class="col-12 col-md-10 col-lg-8 col-xl-7">
+    <div class="card register-form-card shadow-sm border">
+      <div class="register-form-header d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-3">
+          <div class="brand-icon-box">
+            <i class="bi bi-person-plus-fill"></i>
+          </div>
+          <div>
+            <h4 class="mb-1 fw-bold text-white" data-ta="புதிய பயனர் / அலுவலர் உருவாக்கு">Create User / Officer Account</h4>
+            <p class="mb-0 text-white-50 small" data-ta="விவசாயி, வேளாண் அலுவலர் அல்லது நிர்வாகி கணக்கை உருவாக்கவும்.">Provision a Farmer, Agriculture Officer, or Administrator account.</p>
+          </div>
+        </div>
+        <a href="{% url 'farmers:directory' %}" class="btn btn-sm btn-outline-light">
+          <i class="bi bi-arrow-left"></i> <span data-ta="பின்செல்">Back</span>
+        </a>
+      </div>
+
+      <div class="card-body p-4 p-md-5">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include "includes/_form_fields.html" %}
+          <div class="d-flex gap-2 mt-3">
+            <button type="submit" class="btn btn-primary-green flex-grow-1 py-2 fs-6 fw-semibold shadow-sm">
+              <i class="bi bi-check2-circle me-1"></i> <span data-ta="கணக்கை உருவாக்கு">Create Account</span>
+            </button>
+            <a href="{% url 'farmers:directory' %}" class="btn btn-outline-secondary py-2 px-4" data-ta="ரத்து செய்">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,14 +1,219 @@
 {% extends "base.html" %}
-{% block title %}Farmer Directory{% endblock %}
+{% block title %}User & Farmer Directory | Smart FarmMgmt{% endblock %}
+
 {% block content %}
-<h3 class="mb-3">Farmer Directory</h3>
-<table class="table table-striped bg-white">
-  <thead><tr><th>Username</th><th>Name</th><th>District</th><th>Phone</th><th>Joined</th></tr></thead>
-  <tbody>
-  {% for f in farmers %}
-    <tr><td>{{ f.username }}</td><td>{{ f.get_full_name }}</td><td>{{ f.district }}</td>
-        <td>{{ f.phone_number }}</td><td>{{ f.created_at|date:"d M Y" }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+<div class="dashboard-hero-banner d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">
+      <i class="bi bi-people-fill text-success me-2"></i><span data-ta="பயனர் & விவசாயி மேலாண்மை">User & Farmer Directory</span>
+    </h3>
+    <p class="text-muted mb-0 small" data-ta="பயனர்களைத் தேடவும், பங்குகளை (Role) மாற்றவும் மற்றும் கணக்கு நிலையை நிர்வகிக்கவும்.">
+      Search registered users, review farms, assign roles, and manage active account access.
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if is_admin_manager %}
+      <a href="{% url 'farmers:admin_user_create' %}" class="btn btn-sm btn-success btn-quick-action">
+        <i class="bi bi-person-plus-fill"></i> <span data-ta="புதிய பயனர் சேர்">Add User / Officer</span>
+      </a>
+      <a href="{% url 'dashboard:admin_home' %}" class="btn btn-sm btn-outline-success btn-quick-action bg-white">
+        <i class="bi bi-speedometer2"></i> <span data-ta="நிர்வாக மேலோட்டம்">Admin Overview</span>
+      </a>
+    {% endif %}
+    <a href="{% url 'farmers:audit_logs' %}" class="btn btn-sm btn-outline-secondary btn-quick-action bg-white">
+      <i class="bi bi-shield-check"></i> <span data-ta="செயல்பாட்டு பதிவுகள்">Audit Logs</span>
+    </a>
+  </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="மொத்த பயனர்கள்">Total Accounts</span>
+      <div class="value text-primary">{{ total_users }}</div>
+      <div class="sub-metric text-muted"><span data-ta="செயலில்:">Active:</span> <strong>{{ active_count }}</strong></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="விவசாயிகள்">Farmers</span>
+      <div class="value text-success">{{ farmer_count }}</div>
+      <div class="sub-metric text-muted" data-ta="பதிவான விவசாயிகள்">Registered growers</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="வேளாண் அலுவலர்கள்">Officers</span>
+      <div class="value text-info">{{ officer_count }}</div>
+      <div class="sub-metric text-muted" data-ta="ஆலோசனை & ஆய்வு">Extension & review</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="நிர்வாகிகள்">Admins</span>
+      <div class="value text-dark">{{ admin_count }}</div>
+      <div class="sub-metric text-muted" data-ta="முழு அணுகல்">Full platform control</div>
+    </div>
+  </div>
+</div>
+
+<!-- Search & Filter Bar -->
+<div class="card mb-4 shadow-sm">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-12 col-md-5">
+        <label class="form-label small mb-1" data-ta="தேடு">Search</label>
+        <input type="search" name="q" value="{{ current_q }}" class="form-control" placeholder="Username, name, email, phone, or district">
+      </div>
+      {% if is_admin_manager %}
+      <div class="col-6 col-md-3">
+        <label class="form-label small mb-1" data-ta="பங்கு (Role)">Role</label>
+        <select name="role" class="form-select">
+          <option value="" data-ta="அனைத்து பங்குகளும்">All Roles</option>
+          {% for code, label in role_choices %}
+            <option value="{{ code }}" {% if current_role == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" data-ta="நிலை">Status</label>
+        <select name="status" class="form-select">
+          <option value="" data-ta="அனைத்தும்">All</option>
+          <option value="active" {% if current_status == 'active' %}selected{% endif %} data-ta="செயலில்">Active</option>
+          <option value="inactive" {% if current_status == 'inactive' %}selected{% endif %} data-ta="முடக்கப்பட்டது">Inactive</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary-green flex-grow-1">
+          <i class="bi bi-funnel"></i> <span data-ta="வடிகட்டு">Filter</span>
+        </button>
+        <a href="{% url 'farmers:directory' %}" class="btn btn-outline-secondary" title="Reset">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Directory Table -->
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th data-ta="பயனர்">User</th>
+          <th data-ta="மாவட்டம்">Location</th>
+          <th data-ta="தொடர்பு">Contact</th>
+          <th data-ta="பண்ணைகள்">Farms</th>
+          <th data-ta="பங்கு">Role</th>
+          <th data-ta="நிலை">Status</th>
+          <th data-ta="சேர்ந்த தேதி">Joined</th>
+          {% if is_admin_manager %}
+            <th class="text-end" data-ta="நிர்வாக செயல்கள்">Admin Controls</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in farmers %}
+        <tr>
+          <td>
+            <div class="fw-semibold text-dark">
+              <i class="bi bi-person-circle text-success me-1"></i>{{ f.username }}
+              {% if f.pk == request.user.pk %}
+                <span class="badge bg-success-subtle text-success border ms-1" data-ta="நீங்கள்">You</span>
+              {% endif %}
+            </div>
+            <div class="text-muted small">{{ f.get_full_name|default:"—" }}</div>
+          </td>
+          <td>
+            <div>{{ f.district|default:"—" }}</div>
+            <div class="text-muted small">{{ f.state|default:"" }}</div>
+          </td>
+          <td>
+            <div>{{ f.phone_number|default:"—" }}</div>
+            <div class="text-muted small">{{ f.email|default:"" }}</div>
+          </td>
+          <td>
+            <span class="badge bg-light text-dark border">{{ f.farm_count }}</span>
+          </td>
+          <td>
+            {% if f.is_admin_user %}
+              <span class="badge bg-dark text-white">{{ f.role_label }}</span>
+            {% elif f.role == 'officer' %}
+              <span class="badge bg-info-subtle text-info border border-info-subtle">{{ f.role_label }}</span>
+            {% else %}
+              <span class="badge bg-success-subtle text-success border border-success-subtle">{{ f.role_label }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if f.is_active %}
+              <span class="badge bg-success-subtle text-success border border-success-subtle" data-ta="செயலில்">Active</span>
+            {% else %}
+              <span class="badge bg-danger-subtle text-danger border border-danger-subtle" data-ta="முடக்கப்பட்டது">Inactive</span>
+            {% endif %}
+          </td>
+          <td class="text-muted small">{{ f.created_at|date:"d M Y" }}</td>
+          {% if is_admin_manager %}
+          <td class="text-end">
+            {% if f.pk != request.user.pk %}
+              <div class="d-inline-flex flex-wrap justify-content-end align-items-center gap-2">
+                <form method="post" action="{% url 'farmers:admin_user_role' f.pk %}" class="d-inline-flex align-items-center gap-1">
+                  {% csrf_token %}
+                  <select name="role" class="form-select form-select-sm" style="width: auto; min-height: 32px; padding: 0.25rem 1.75rem 0.25rem 0.5rem;">
+                    {% for code, label in role_choices %}
+                      <option value="{{ code }}" {% if f.role == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-sm btn-outline-primary" style="padding: 0.28rem 0.6rem;" title="Update role">
+                    <i class="bi bi-check2"></i>
+                  </button>
+                </form>
+
+                <form method="post" action="{% url 'farmers:admin_user_toggle_active' f.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  {% if f.is_active %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger" style="padding: 0.28rem 0.65rem;" title="Deactivate account">
+                      <i class="bi bi-person-slash"></i> <span data-ta="முடக்கு">Disable</span>
+                    </button>
+                  {% else %}
+                    <button type="submit" class="btn btn-sm btn-outline-success" style="padding: 0.28rem 0.65rem;" title="Activate account">
+                      <i class="bi bi-person-check"></i> <span data-ta="செயல்படுத்து">Enable</span>
+                    </button>
+                  {% endif %}
+                </form>
+              </div>
+            {% else %}
+              <span class="text-muted small" data-ta="தற்போதைய அமர்வு">Current session</span>
+            {% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="text-center py-5 text-muted">
+            <i class="bi bi-people fs-1 d-block mb-2 opacity-50"></i>
+            <span data-ta="பொருந்தும் பயனர்கள் இல்லை.">No matching users found.</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if is_paginated %}
+<nav class="mt-3" aria-label="Directory pagination">
+  <ul class="pagination justify-content-center mb-0">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ current_q }}&role={{ current_role }}&status={{ current_status }}">&laquo;</a></li>
+    {% endif %}
+    <li class="page-item disabled"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ current_q }}&role={{ current_role }}&status={{ current_status }}">&raquo;</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
 {% endblock %}

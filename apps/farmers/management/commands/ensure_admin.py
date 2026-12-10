@@ -1,6 +1,6 @@
 import os
+from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
-from apps.farmers.models import Farmer
 
 
 class Command(BaseCommand):
@@ -24,6 +24,7 @@ class Command(BaseCommand):
             )
             return
 
+        Farmer = get_user_model()
         user, created = Farmer.objects.get_or_create(
             username=username,
             defaults={

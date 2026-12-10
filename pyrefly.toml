@@ -1,1 +1,4 @@
 search-path = ["."]
+
+[errors]
+untyped-import = "ignore"

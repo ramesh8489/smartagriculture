@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     
     <!-- Custom Design System -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261211h">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261211i">
 </head>
 <body>
 
@@ -79,9 +79,54 @@
                 <i class="bi bi-tools"></i> <span data-ta="தொழிலாளர்கள் & இயந்திரம்">Labor & Equipment</span>
               </a>
             </li>
+          </ul>
+        </li>
+
+        <!-- 3. Separate Livestock & Poultry Dropdown -->
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle {% if '/livestock/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-heart-pulse"></i> <span data-ta="கால்நடை">Livestock</span>
+          </a>
+          <ul class="dropdown-menu shadow">
             <li>
-              <a class="dropdown-item" href="{% url 'livestock:hub' %}">
-                <i class="bi bi-heart-pulse"></i> <span data-ta="கால்நடை & பால்">Livestock &amp; Dairy</span>
+              <a class="dropdown-item fw-semibold" href="{% url 'livestock:hub' %}">
+                <i class="bi bi-grid-fill"></i> <span data-ta="அனைத்து கால்நடைகளும்">All Livestock Hub</span>
+              </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item" href="{% url 'livestock:species' 'cow' %}">
+                <i class="bi bi-droplet-half"></i> <span data-ta="பசு மாடு (Cow)">Cow (Dairy)</span>
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'livestock:species' 'buffalo' %}">
+                <i class="bi bi-water"></i> <span data-ta="எருமை (Buffalo)">Buffalo</span>
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'livestock:species' 'goat' %}">
+                <i class="bi bi-award"></i> <span data-ta="வெள்ளாடு (Goat)">Goat</span>
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'livestock:species' 'sheep' %}">
+                <i class="bi bi-cloud"></i> <span data-ta="செம்மறியாடு (Sheep)">Sheep</span>
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'livestock:species' 'hen' %}">
+                <i class="bi bi-egg"></i> <span data-ta="கோழிப் பண்ணை (Kozhi)">Hen / Kozhi</span>
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'livestock:species' 'pig' %}">
+                <i class="bi bi-piggy-bank"></i> <span data-ta="பன்றி வளர்ப்பு (Pig)">Pig / Swine</span>
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'livestock:species' 'duck' %}">
+                <i class="bi bi-feather"></i> <span data-ta="வாத்து / பிற (Duck)">Duck / Other</span>
               </a>
             </li>
           </ul>
@@ -116,10 +161,10 @@
           </ul>
         </li>
 
-        <!-- 4. Business & Inventory Dropdown -->
+        <!-- 5. Business & Inventory Dropdown -->
         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle {% if '/market/' in request.path or '/marketplace/' in request.path or '/sales/' in request.path or '/inventory/' in request.path or '/schemes/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="bi bi-cash-stack"></i> <span data-ta="வணிகம்">Business Hub</span>
+            <i class="bi bi-cash-stack"></i> <span data-ta="வணிகம்">Business</span>
           </a>
           <ul class="dropdown-menu shadow">
             <li>
@@ -151,10 +196,10 @@
           </ul>
         </li>
 
-        <!-- 5. Analytics & Reports Dropdown -->
+        <!-- 6. Analytics & Reports Dropdown -->
         <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle {% if '/analytics/' in request.path or '/reports/' in request.path or '/farmers/audit-logs/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="bi bi-bar-chart-line"></i> <span data-ta="அறிக்கைகள்">Analytics & Reports</span>
+          <a class="nav-link dropdown-toggle {% if '/analytics/' in request.path or '/reports/' in request.path or '/farmers/audit-logs/' in request.path or '/farmers/directory/' in request.path or '/integrations/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-bar-chart-line"></i> <span data-ta="அறிக்கைகள்">Reports</span>
           </a>
           <ul class="dropdown-menu shadow">
             <li>
@@ -352,7 +397,7 @@
 
 <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{% static 'js/i18n.js' %}?v=20261211h"></script>
-<script src="{% static 'js/pwa.js' %}?v=20261211h"></script>
+<script src="{% static 'js/i18n.js' %}?v=20261211i"></script>
+<script src="{% static 'js/pwa.js' %}?v=20261211i"></script>
 </body>
 </html>

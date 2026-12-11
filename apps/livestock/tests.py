@@ -26,9 +26,12 @@ class AdvancedLivestockTests(TestCase):
         self.c_other.login(username="adv_other", password="password123")
 
     def test_all_species_workspaces_render_cleanly(self):
-        self.assertEqual(self.c.get(reverse("livestock:hub")).status_code, 200)
+        hub = self.c.get(reverse("livestock:hub"))
+        self.assertEqual(hub.status_code, 200)
         for slug in SPECIES_META:
-            resp = self.c.get(reverse("livestock:species", kwargs={"species": slug}))
+            url = reverse("livestock:species", kwargs={"species": slug})
+            self.assertContains(hub, url)
+            resp = self.c.get(url)
             self.assertEqual(resp.status_code, 200, f"Species page failed for {slug}")
             self.assertContains(resp, SPECIES_META[slug]["tamil"])
 

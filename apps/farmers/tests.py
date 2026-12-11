@@ -238,6 +238,32 @@ class LanguageSwitchTests(TestCase):
         self.assertEqual(resp_en.status_code, 200)
         self.assertContains(resp_en, 'data-lang="en"')
 
+    def test_tamil_language_persists_across_modules(self):
+        Farmer.objects.create_user(username="lang_user", password="password123", role="farmer")
+        client = Client()
+        client.login(username="lang_user", password="password123")
+        client.post(reverse("set_language"), {"language": "ta", "next": "/"})
+
+        for url_name in (
+            "dashboard:home",
+            "farmers:farm_list",
+            "crops:cycle_list",
+            "irrigation:schedule_list",
+            "market:price_list",
+            "sales:sale_list",
+            "inventory:item_list",
+            "schemes:list",
+            "soil:list",
+            "operations:hub",
+            "marketplace:list",
+            "alerts:list",
+            "reports:home",
+        ):
+            resp = client.get(reverse(url_name))
+            self.assertEqual(resp.status_code, 200, f"Failed for {url_name}")
+            self.assertContains(resp, 'data-lang="ta"')
+            self.assertContains(resp, "i18n.js")
+
 
 class AdminUserManagementTests(TestCase):
     def setUp(self):

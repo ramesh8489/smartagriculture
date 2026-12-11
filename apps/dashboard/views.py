@@ -450,11 +450,11 @@ class SystemIntegrationsView(LoginRequiredMixin, UserPassesTestMixin, TemplateVi
 
         ctx["integrations"] = [
             {
-                "name": "Live Weather Forecasts (OpenWeatherMap)",
-                "env_var": "WEATHER_API_KEY",
-                "is_live": weather_live,
-                "mode_label": "Live API Active" if weather_live else "Demo Simulation Mode",
-                "detail": "Fetches real-time temperature, humidity, rainfall, and weather alerts per farm coordinates.",
+                "name": "Live Weather Forecasts (Open-Meteo / OpenWeatherMap)",
+                "env_var": "WEATHER_API_KEY (optional — Open-Meteo works live without a key)",
+                "is_live": True,
+                "mode_label": "Live OpenWeatherMap API" if weather_live else "Live Open-Meteo Real-Time API",
+                "detail": "Fetches real-time temperature, humidity, rainfall, and 5-day forecasts per farm & district.",
             },
             {
                 "name": "AI Farmer Assistant (LLM)",

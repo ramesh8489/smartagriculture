@@ -2,17 +2,85 @@
 {% block title %}Weather & Irrigation Advisory | Smart FarmMgmt{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+<div class="dashboard-hero-banner d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
   <div>
-    <h3 class="fw-bold mb-1">🌦️ Weather & Agro-Climate Advisory</h3>
-    <p class="text-muted mb-0 small">
-      Real-time observations, location forecasts, extreme weather warnings, and smart irrigation guidance.
+    <h3 class="fw-bold mb-1">🌦️ <span data-ta="வானிலை & பாசன ஆலோசனை">Weather & Agro-Climate Advisory</span></h3>
+    <p class="text-muted mb-0 small" data-ta="நேரலை வானிலை, 5-நாள் முன்னறிவிப்பு மற்றும் ஸ்மார்ட் பாசன வழிகாட்டல்.">
+      Real-time meteorological telemetry, 5-day location forecasts, extreme weather warnings, and smart irrigation guidance.
     </p>
   </div>
   <div>
-    <a href="{% url 'irrigation:schedule_list' %}" class="btn btn-outline-primary btn-sm shadow-sm">
-      <i class="bi bi-droplet-half me-1"></i> Manage Irrigation Schedules &rarr;
+    <a href="{% url 'irrigation:schedule_list' %}" class="btn btn-outline-primary btn-sm bg-white btn-quick-action">
+      <i class="bi bi-droplet-half me-1"></i> <span data-ta="பாசன அட்டவணை">Manage Irrigation Schedules</span> &rarr;
     </a>
+  </div>
+</div>
+
+<!-- Quick Live District / City Weather Lookup (Real-Time Open-Meteo) -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+    <div>
+      <h6 class="fw-bold mb-0">
+        <i class="bi bi-broadcast text-success me-2"></i><span data-ta="நேரலை மாவட்ட வானிலை">Live District Weather Telemetry</span>
+      </h6>
+      <small class="text-muted">Real-time current conditions &amp; 5-day forecast for any town or district</small>
+    </div>
+    <form method="get" class="d-flex gap-2">
+      <input type="search" name="city" value="{{ city_query }}" class="form-control form-control-sm" style="min-height: 34px; width: 220px;" placeholder="Enter district (e.g. Coimbatore)">
+      <button type="submit" class="btn btn-sm btn-success" data-ta="பார்">Check Live</button>
+    </form>
+  </div>
+  <div class="card-body">
+    {% if quick_weather %}
+      <div class="row g-3 align-items-center">
+        <div class="col-lg-4">
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <span class="fw-bold text-dark"><i class="bi bi-geo-alt-fill text-success me-1"></i>{{ quick_weather.location }}</span>
+            <span class="badge bg-success-subtle text-success border border-success-subtle">LIVE</span>
+          </div>
+          <div class="d-flex align-items-center gap-3 my-2">
+            <div class="fs-1 fw-bold text-dark">{{ quick_weather.current.temperature_celsius|floatformat:1 }}°C</div>
+            <div>
+              <span class="badge bg-light text-dark border">{{ quick_weather.current.condition }}</span>
+              <div class="small text-muted text-capitalize">{{ quick_weather.current.condition_description }}</div>
+            </div>
+          </div>
+          <div class="row g-2 small text-muted">
+            <div class="col-6"><i class="bi bi-droplet text-primary me-1"></i>Humidity: <strong>{{ quick_weather.current.humidity_percent|floatformat:0 }}%</strong></div>
+            <div class="col-6"><i class="bi bi-wind text-secondary me-1"></i>Wind: <strong>{{ quick_weather.current.wind_speed_kmph|floatformat:1 }} km/h</strong></div>
+            <div class="col-6"><i class="bi bi-cloud-rain text-info me-1"></i>Rain: <strong>{{ quick_weather.current.rainfall_mm }} mm</strong></div>
+            <div class="col-6"><i class="bi bi-thermometer-half text-danger me-1"></i>Feels: <strong>{{ quick_weather.current.feels_like_celsius|floatformat:1 }}°C</strong></div>
+          </div>
+        </div>
+        <div class="col-lg-8">
+          <div class="row g-2">
+            {% for d in quick_weather.daily %}
+            <div class="col text-center">
+              <div class="border rounded p-2 bg-light h-100">
+                <span class="fw-bold small d-block">{{ d.forecast_date|date:"D" }}</span>
+                <span class="text-muted" style="font-size: 0.72rem;">{{ d.forecast_date|date:"M d" }}</span>
+                <div class="my-1">
+                  {% if "Rain" in d.condition or "Thunderstorm" in d.condition %}
+                    <i class="bi bi-cloud-rain-fill text-primary fs-5"></i>
+                  {% elif "Cloud" in d.condition %}
+                    <i class="bi bi-cloud-sun-fill text-warning fs-5"></i>
+                  {% else %}
+                    <i class="bi bi-sun-fill text-warning fs-5"></i>
+                  {% endif %}
+                </div>
+                <div class="small fw-semibold">{{ d.temp_max_celsius|floatformat:0 }}° / {{ d.temp_min_celsius|floatformat:0 }}°</div>
+                <div class="text-primary small" style="font-size: 0.72rem;">{{ d.rainfall_expected_mm|floatformat:1 }} mm</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="text-muted small py-2">
+        <i class="bi bi-info-circle me-1"></i>{{ quick_error|default:"Enter a district name above to load live weather." }}
+      </div>
+    {% endif %}
   </div>
 </div>
 
@@ -102,7 +170,7 @@
             <div class="text-center py-4 text-muted">
               <i class="bi bi-cloud-slash fs-1 text-secondary opacity-50 d-block mb-2"></i>
               <h6 class="fw-bold">No observations recorded</h6>
-              <small class="d-block mb-2">Click "Refresh Live Weather" to fetch from OpenWeatherMap.</small>
+              <small class="d-block mb-2">Click "Refresh Live Weather" to sync live satellite &amp; station telemetry.</small>
             </div>
           {% endif %}
         </div>

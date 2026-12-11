@@ -1,3 +1,4 @@
+from datetime import date
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.shortcuts import redirect, get_object_or_404
@@ -6,11 +7,16 @@ from django.views.generic import ListView, View
 
 from apps.farmers.models import Farm
 from .models import WeatherRecord, WeatherAlert, WeatherForecast
-from .services import fetch_current_weather, fetch_forecast, get_smart_irrigation_advisory
+from .services import (
+    fetch_current_weather,
+    fetch_forecast,
+    fetch_place_weather_snapshot,
+    get_smart_irrigation_advisory,
+)
 
 
 class WeatherListView(LoginRequiredMixin, ListView):
-    """Farm-by-farm weather overview: live observations, 5-day forecast, and irrigation advisory."""
+    """Farm-by-farm weather overview + live district lookup, 5-day forecast, and irrigation advisory."""
 
     model = WeatherRecord
     template_name = "weather/weather_list.html"
@@ -25,13 +31,28 @@ class WeatherListView(LoginRequiredMixin, ListView):
         farmer = self.request.user
         farms = Farm.objects.filter(farmer=farmer)
 
-        # Build farm-specific weather snapshots with forecasts and smart advisories
+        # Quick district lookup (defaults to farmer's district or Chennai)
+        city_query = self.request.GET.get("city", "").strip()
+        lookup_city = city_query or (farmer.district or "Chennai")
+        lookup_state = farmer.state or "Tamil Nadu"
+        quick_weather, quick_error = fetch_place_weather_snapshot(lookup_city, state=lookup_state)
+
         farm_weather_data = []
         for farm in farms:
             latest_record = WeatherRecord.objects.filter(farm=farm).first()
-            forecasts = list(WeatherForecast.objects.filter(farm=farm).order_by("forecast_date")[:5])
-            advisory = get_smart_irrigation_advisory(farm)
+            forecasts = list(WeatherForecast.objects.filter(farm=farm, forecast_date__gte=date.today()).order_by("forecast_date")[:5])
 
+            # Auto-sync live weather once when farm has no recent observation
+            if latest_record is None or latest_record.is_stale:
+                refreshed, is_live, _ = fetch_current_weather(farm, force_refresh=False)
+                if refreshed:
+                    latest_record = refreshed
+            if not forecasts:
+                fc_list, _, _ = fetch_forecast(farm, force_refresh=False)
+                if fc_list:
+                    forecasts = fc_list
+
+            advisory = get_smart_irrigation_advisory(farm)
             farm_weather_data.append({
                 "farm": farm,
                 "latest": latest_record,
@@ -42,6 +63,9 @@ class WeatherListView(LoginRequiredMixin, ListView):
 
         ctx["farm_weather_data"] = farm_weather_data
         ctx["farms"] = farms
+        ctx["quick_weather"] = quick_weather
+        ctx["quick_error"] = quick_error
+        ctx["city_query"] = city_query or lookup_city
         ctx["alerts"] = WeatherAlert.objects.filter(farm__farmer=farmer, is_read=False).order_by("-issued_at")
         return ctx
 
@@ -56,7 +80,7 @@ class WeatherRefreshView(LoginRequiredMixin, View):
         _, fc_live, fc_err = fetch_forecast(farm, force_refresh=True)
 
         if is_live:
-            messages.success(request, f"Weather observation & 5-day forecast refreshed for {farm.name}.")
+            messages.success(request, f"Live weather & 5-day forecast refreshed for {farm.name}.")
         else:
             messages.warning(request, f"Notice for {farm.name}: {err or fc_err or 'Live API unavailable.'}")
 

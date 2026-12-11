@@ -129,16 +129,77 @@ class WeatherAPIServiceTests(TestCase):
         self.assertIn("rate limit", err.lower())
 
     @override_settings(WEATHER_API_KEY="")
-    def test_no_api_key_never_fabricates_data(self):
-        """When API key is unconfigured, system never fabricates live weather data."""
+    @patch("requests.get")
+    def test_no_api_key_never_fabricates_data_when_offline(self, mock_get):
+        """When Open-Meteo is unreachable and no API key is set, system never fabricates fake data."""
+        mock_get.side_effect = requests.exceptions.ConnectionError("Network unreachable")
         initial_count = WeatherRecord.objects.count()
         record, is_live, err = fetch_current_weather(self.farm, force_refresh=True)
 
         self.assertFalse(is_live)
         self.assertIsNone(record)
-        self.assertIn("not configured", err.lower())
-        # Zero records fabricated
+        self.assertIn("unavailable", err.lower())
         self.assertEqual(WeatherRecord.objects.count(), initial_count)
+
+    @override_settings(WEATHER_API_KEY="")
+    @patch("requests.get")
+    def test_open_meteo_live_weather_and_auto_geocoding(self, mock_get):
+        """Without API key, auto-geocodes Indian district and fetches live Open-Meteo weather + 5-day forecast."""
+        farm_no_coords = Farm.objects.create(
+            farmer=self.farmer,
+            name="Salem Mango Farm",
+            area_in_acres=Decimal("6.00"),
+            district="Salem",
+            state="Tamil Nadu",
+        )
+
+        geo_resp = MagicMock()
+        geo_resp.status_code = 200
+        geo_resp.json.return_value = {
+            "results": [
+                {"name": "Salem", "admin1": "Oregon", "country_code": "US", "latitude": 44.94, "longitude": -123.03},
+                {"name": "Salem", "admin1": "Tamil Nadu", "country_code": "IN", "latitude": 11.6538, "longitude": 78.1554},
+            ]
+        }
+
+        today = date.today()
+        meteo_resp = MagicMock()
+        meteo_resp.status_code = 200
+        meteo_resp.json.return_value = {
+            "current": {
+                "temperature_2m": 31.2,
+                "apparent_temperature": 33.4,
+                "relative_humidity_2m": 64,
+                "rain": 0.0,
+                "weather_code": 2,
+                "wind_speed_10m": 12.5,
+            },
+            "daily": {
+                "time": [(today + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(5)],
+                "temperature_2m_max": [33.0, 32.5, 31.0, 30.5, 32.0],
+                "temperature_2m_min": [23.0, 22.8, 22.5, 22.0, 22.4],
+                "precipitation_sum": [0.0, 4.2, 12.0, 0.0, 0.0],
+                "relative_humidity_2m_mean": [62, 68, 75, 65, 63],
+                "weather_code": [1, 2, 61, 0, 1],
+            },
+        }
+
+        mock_get.side_effect = [geo_resp, meteo_resp, meteo_resp]
+
+        record, is_live, err = fetch_current_weather(farm_no_coords, force_refresh=True)
+        self.assertTrue(is_live)
+        self.assertIsNone(err)
+        self.assertEqual(record.temperature_celsius, Decimal("31.20"))
+        self.assertEqual(record.condition, "Clouds")
+
+        farm_no_coords.refresh_from_db()
+        self.assertEqual(farm_no_coords.latitude, Decimal("11.653800"))
+        self.assertEqual(farm_no_coords.longitude, Decimal("78.155400"))
+
+        forecasts, fc_live, fc_err = fetch_forecast(farm_no_coords, force_refresh=True)
+        self.assertTrue(fc_live)
+        self.assertEqual(len(forecasts), 5)
+        self.assertEqual(forecasts[2].condition, "Rain")
 
     def test_weather_alerts_trigger_on_extreme_thresholds(self):
         """Extreme temperatures (>40°C) or heavy downpours (>40mm) trigger WeatherAlerts."""
@@ -190,8 +251,14 @@ class WeatherViewIntegrationTests(TestCase):
         self.client.login(username="raju", password="password123")
         self.farm = Farm.objects.create(farmer=self.farmer, name="Raju Farm", area_in_acres=Decimal("10.00"))
 
-    def test_weather_list_view_renders_cleanly(self):
-        """Weather list page renders HTTP 200 with farm cards and advisory."""
+    @patch("apps.weather.views.fetch_place_weather_snapshot")
+    @patch("apps.weather.views.fetch_forecast")
+    @patch("apps.weather.views.fetch_current_weather")
+    def test_weather_list_view_renders_cleanly(self, mock_cur, mock_fc, mock_place):
+        """Weather list page renders HTTP 200 with farm cards, live district snapshot, and advisory."""
+        mock_cur.return_value = (None, False, None)
+        mock_fc.return_value = ([], False, None)
+        mock_place.return_value = (None, "Offline in test")
         response = self.client.get(reverse("weather:list"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "weather/weather_list.html")

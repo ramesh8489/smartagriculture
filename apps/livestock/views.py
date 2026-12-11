@@ -3,25 +3,85 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Sum
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.views import View
-from django.views.generic import CreateView, DeleteView, TemplateView
+from django.views.generic import CreateView, DeleteView, TemplateView, UpdateView
 
 from apps.farmers.models import log_activity
 from apps.farmers.permissions import FarmerOwnershipMixin, get_client_ip
-from .forms import LivestockGroupForm, DailyYieldLogForm, VaccinationScheduleForm
-from .models import LivestockGroup, DailyYieldLog, VaccinationSchedule
+from .forms import (
+    LivestockGroupForm,
+    AnimalRecordForm,
+    DailyYieldLogForm,
+    BreedingRecordForm,
+    VaccinationScheduleForm,
+    LivestockSaleForm,
+)
+from .models import (
+    LivestockGroup,
+    AnimalRecord,
+    DailyYieldLog,
+    BreedingRecord,
+    VaccinationSchedule,
+    LivestockSale,
+    SPECIES_META,
+)
+
+
+def _species_redirect_url(species_slug):
+    if species_slug in SPECIES_META:
+        return reverse("livestock:species", kwargs={"species": species_slug})
+    return reverse("livestock:hub")
+
+
+class _SpeciesFormMixin:
+    """Passes farmer and optional ?species=<slug> to forms and redirects back to that species workspace."""
+
+    def get_species_slug(self):
+        species = (self.request.GET.get("species") or self.request.POST.get("species") or "").strip()
+        return species if species in SPECIES_META else ""
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["farmer"] = self.request.user
+        species = self.get_species_slug()
+        if species:
+            kwargs["species"] = species
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        species = self.get_species_slug()
+        ctx["species_slug"] = species
+        ctx["species_meta"] = SPECIES_META.get(species)
+        ctx["back_url"] = _species_redirect_url(species)
+        return ctx
+
+    def get_success_url(self):
+        species = self.get_species_slug()
+        if not species and hasattr(self, "object"):
+            if hasattr(self.object, "animal_type"):
+                species = self.object.animal_type
+            elif hasattr(self.object, "group") and self.object.group:
+                species = self.object.group.animal_type
+        return _species_redirect_url(species)
 
 
 class LivestockHubView(LoginRequiredMixin, FarmerOwnershipMixin, TemplateView):
+    """Master livestock command center with separate species portals for Cow, Goat, Hen, Pig, Buffalo, Sheep, Duck."""
+
     template_name = "livestock/hub.html"
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         groups = self.filter_by_owner(LivestockGroup.objects.select_related("farm"))
-        yield_logs = self.filter_by_owner(DailyYieldLog.objects.select_related("group"))
-        vaccinations = self.filter_by_owner(VaccinationSchedule.objects.select_related("group"))
+        animals = self.filter_by_owner(AnimalRecord.objects.select_related("group"))
+        yield_logs = self.filter_by_owner(DailyYieldLog.objects.select_related("group", "animal"))
+        breeding_logs = self.filter_by_owner(BreedingRecord.objects.select_related("group", "animal"))
+        vaccinations = self.filter_by_owner(VaccinationSchedule.objects.select_related("group", "animal"))
+        sales = self.filter_by_owner(LivestockSale.objects.select_related("group", "animal"))
 
         total_animals = groups.aggregate(total=Sum("count"))["total"] or 0
         milk_liters = (
@@ -32,73 +92,185 @@ class LivestockHubView(LoginRequiredMixin, FarmerOwnershipMixin, TemplateView):
             yield_logs.filter(yield_type="eggs_count").aggregate(total=Sum("quantity"))["total"]
             or Decimal("0")
         )
-        total_revenue = yield_logs.aggregate(total=Sum("revenue_amount"))["total"] or Decimal("0")
+        yield_revenue = yield_logs.aggregate(total=Sum("revenue_amount"))["total"] or Decimal("0")
+        sales_revenue = sales.aggregate(total=Sum("total_amount"))["total"] or Decimal("0")
+        total_revenue = yield_revenue + sales_revenue
+
         feed_cost = yield_logs.aggregate(total=Sum("feed_cost"))["total"] or Decimal("0")
         vet_cost = vaccinations.aggregate(total=Sum("cost"))["total"] or Decimal("0")
+        total_costs = feed_cost + vet_cost
         pending_vaccines = vaccinations.filter(is_completed=False)
+        pending_deliveries = breeding_logs.filter(status__in=["pending", "confirmed"])
+
+        # Per-species breakdown cards (Cow, Buffalo, Goat, Sheep, Hen, Pig, Duck)
+        species_cards = []
+        for slug, meta in SPECIES_META.items():
+            sp_groups = groups.filter(animal_type=slug)
+            sp_count = sp_groups.aggregate(total=Sum("count"))["total"] or 0
+            sp_tagged = animals.filter(group__animal_type=slug).count()
+            sp_yield_rev = yield_logs.filter(group__animal_type=slug).aggregate(total=Sum("revenue_amount"))["total"] or Decimal("0")
+            sp_sales_rev = sales.filter(group__animal_type=slug).aggregate(total=Sum("total_amount"))["total"] or Decimal("0")
+            sp_vaccines = pending_vaccines.filter(group__animal_type=slug).count()
+            species_cards.append({
+                "slug": slug,
+                "meta": meta,
+                "group_count": sp_groups.count(),
+                "total_count": sp_count,
+                "tagged_count": sp_tagged,
+                "revenue": sp_yield_rev + sp_sales_rev,
+                "pending_vaccines": sp_vaccines,
+            })
 
         ctx.update({
+            "species_cards": species_cards,
             "groups": groups,
-            "yield_logs": yield_logs[:15],
-            "vaccinations": vaccinations[:15],
+            "yield_logs": yield_logs[:12],
+            "vaccinations": vaccinations[:12],
+            "breeding_logs": breeding_logs[:10],
+            "sales": sales[:10],
             "total_animals": total_animals,
             "milk_liters": milk_liters,
             "eggs_count": eggs_count,
             "total_revenue": total_revenue,
-            "total_costs": feed_cost + vet_cost,
+            "total_costs": total_costs,
+            "net_profit": total_revenue - total_costs,
             "pending_vaccines_count": pending_vaccines.count(),
+            "pending_deliveries_count": pending_deliveries.count(),
             "today": date.today(),
         })
         return ctx
 
 
-class LivestockGroupCreateView(LoginRequiredMixin, CreateView):
-    model = LivestockGroup
-    form_class = LivestockGroupForm
-    template_name = "livestock/form.html"
-    success_url = reverse_lazy("livestock:hub")
+class SpeciesWorkspaceView(LoginRequiredMixin, FarmerOwnershipMixin, TemplateView):
+    """Dedicated management workspace for a single species (cow, goat, hen, pig, buffalo, sheep, duck)."""
 
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs["farmer"] = self.request.user
-        return kwargs
+    template_name = "livestock/species_workspace.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        self.species = kwargs.get("species", "").strip().lower()
+        if self.species not in SPECIES_META:
+            raise Http404("Unknown livestock species.")
+        return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["page_title"] = "Add Livestock / Poultry Group"
+        sp = self.species
+        meta = SPECIES_META[sp]
+
+        groups = self.filter_by_owner(LivestockGroup.objects.filter(animal_type=sp).select_related("farm"))
+        animals = self.filter_by_owner(AnimalRecord.objects.filter(group__animal_type=sp).select_related("group"))
+        yield_logs = self.filter_by_owner(DailyYieldLog.objects.filter(group__animal_type=sp).select_related("group", "animal"))
+        breeding_logs = self.filter_by_owner(BreedingRecord.objects.filter(group__animal_type=sp).select_related("group", "animal"))
+        vaccinations = self.filter_by_owner(VaccinationSchedule.objects.filter(group__animal_type=sp).select_related("group", "animal"))
+        sales = self.filter_by_owner(LivestockSale.objects.filter(group__animal_type=sp).select_related("group", "animal"))
+
+        total_count = groups.aggregate(total=Sum("count"))["total"] or 0
+        total_yield_qty = yield_logs.aggregate(total=Sum("quantity"))["total"] or Decimal("0")
+        yield_rev = yield_logs.aggregate(total=Sum("revenue_amount"))["total"] or Decimal("0")
+        sales_rev = sales.aggregate(total=Sum("total_amount"))["total"] or Decimal("0")
+        feed_cost = yield_logs.aggregate(total=Sum("feed_cost"))["total"] or Decimal("0")
+        vet_cost = vaccinations.aggregate(total=Sum("cost"))["total"] or Decimal("0")
+
+        ctx.update({
+            "species_slug": sp,
+            "meta": meta,
+            "all_species": SPECIES_META,
+            "groups": groups,
+            "animals": animals,
+            "yield_logs": yield_logs[:25],
+            "breeding_logs": breeding_logs[:20],
+            "vaccinations": vaccinations[:20],
+            "sales": sales[:20],
+            "total_count": total_count,
+            "tagged_count": animals.count(),
+            "pregnant_count": animals.filter(status="pregnant").count(),
+            "total_yield_qty": total_yield_qty,
+            "total_revenue": yield_rev + sales_rev,
+            "total_costs": feed_cost + vet_cost,
+            "pending_vaccines": vaccinations.filter(is_completed=False).count(),
+            "today": date.today(),
+        })
+        return ctx
+
+
+class LivestockGroupCreateView(_SpeciesFormMixin, LoginRequiredMixin, CreateView):
+    model = LivestockGroup
+    form_class = LivestockGroupForm
+    template_name = "livestock/form.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        label = ctx["species_meta"]["label"] if ctx["species_meta"] else "Livestock / Poultry"
+        ctx["page_title"] = f"Add {label} Shed / Batch"
         return ctx
 
     def form_valid(self, form):
         form.instance.farmer = self.request.user
         resp = super().form_valid(form)
         log_activity(self.request.user, "CREATE", "LivestockGroup", self.object.pk, self.object.name, ip_address=get_client_ip(self.request))
-        messages.success(self.request, f"Livestock group '{self.object.name}' added.")
+        messages.success(self.request, f"Group '{self.object.name}' added.")
         return resp
 
 
 class LivestockGroupDeleteView(LoginRequiredMixin, FarmerOwnershipMixin, DeleteView):
     model = LivestockGroup
     template_name = "livestock/confirm_delete.html"
-    success_url = reverse_lazy("livestock:hub")
 
     def get_queryset(self):
         return self.filter_by_owner(LivestockGroup.objects.all())
 
+    def get_success_url(self):
+        return _species_redirect_url(self.object.animal_type)
 
-class DailyYieldLogCreateView(LoginRequiredMixin, CreateView):
-    model = DailyYieldLog
-    form_class = DailyYieldLogForm
+
+class AnimalRecordCreateView(_SpeciesFormMixin, LoginRequiredMixin, CreateView):
+    model = AnimalRecord
+    form_class = AnimalRecordForm
     template_name = "livestock/form.html"
-    success_url = reverse_lazy("livestock:hub")
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs["farmer"] = self.request.user
-        return kwargs
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["page_title"] = "Log Milk / Egg Yield & Feed Cost"
+        label = ctx["species_meta"]["label"] if ctx["species_meta"] else "Animal"
+        ctx["page_title"] = f"Register {label} Tag / Profile"
+        return ctx
+
+    def form_valid(self, form):
+        form.instance.farmer = self.request.user
+        resp = super().form_valid(form)
+        log_activity(self.request.user, "CREATE", "AnimalRecord", self.object.pk, self.object.tag_id, ip_address=get_client_ip(self.request))
+        messages.success(self.request, f"Animal tag '{self.object.tag_id}' registered.")
+        return resp
+
+
+class AnimalRecordUpdateView(_SpeciesFormMixin, LoginRequiredMixin, FarmerOwnershipMixin, UpdateView):
+    model = AnimalRecord
+    form_class = AnimalRecordForm
+    template_name = "livestock/form.html"
+
+    def get_queryset(self):
+        return self.filter_by_owner(AnimalRecord.objects.select_related("group"))
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["page_title"] = f"Edit Animal {self.object.tag_id}"
+        return ctx
+
+    def form_valid(self, form):
+        resp = super().form_valid(form)
+        log_activity(self.request.user, "UPDATE", "AnimalRecord", self.object.pk, self.object.tag_id, ip_address=get_client_ip(self.request))
+        messages.success(self.request, f"Updated '{self.object.tag_id}'.")
+        return resp
+
+
+class DailyYieldLogCreateView(_SpeciesFormMixin, LoginRequiredMixin, CreateView):
+    model = DailyYieldLog
+    form_class = DailyYieldLogForm
+    template_name = "livestock/form.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        label = ctx["species_meta"]["label"] if ctx["species_meta"] else "Livestock"
+        ctx["page_title"] = f"Log {label} Yield & Feed"
         return ctx
 
     def form_valid(self, form):
@@ -109,37 +281,83 @@ class DailyYieldLogCreateView(LoginRequiredMixin, CreateView):
         return resp
 
 
-class VaccinationCreateView(LoginRequiredMixin, CreateView):
-    model = VaccinationSchedule
-    form_class = VaccinationScheduleForm
+class BreedingRecordCreateView(_SpeciesFormMixin, LoginRequiredMixin, CreateView):
+    model = BreedingRecord
+    form_class = BreedingRecordForm
     template_name = "livestock/form.html"
-    success_url = reverse_lazy("livestock:hub")
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs["farmer"] = self.request.user
-        return kwargs
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["page_title"] = "Schedule Vaccination / Health Check"
+        meta = ctx["species_meta"]
+        ctx["page_title"] = f"Log {meta['label']} {meta['birth_label']} / Breeding" if meta else "Log Breeding / Birth Event"
+        return ctx
+
+    def form_valid(self, form):
+        form.instance.farmer = self.request.user
+        resp = super().form_valid(form)
+        log_activity(self.request.user, "CREATE", "BreedingRecord", self.object.pk, self.object.group.name, ip_address=get_client_ip(self.request))
+        messages.success(self.request, "Breeding / birth record saved.")
+        return resp
+
+
+class BreedingRecordCompleteView(LoginRequiredMixin, FarmerOwnershipMixin, View):
+    def post(self, request, pk):
+        rec = get_object_or_404(self.filter_by_owner(BreedingRecord.objects.select_related("group")), pk=pk)
+        rec.status = "delivered"
+        if not rec.actual_delivery_date:
+            rec.actual_delivery_date = date.today()
+        rec.save(update_fields=["status", "actual_delivery_date"])
+        log_activity(request.user, "UPDATE", "BreedingRecord", rec.pk, rec.group.name, details="Marked delivered/hatched", ip_address=get_client_ip(request))
+        messages.success(request, "Breeding event marked delivered / hatched.")
+        return redirect(_species_redirect_url(rec.group.animal_type))
+
+
+class VaccinationCreateView(_SpeciesFormMixin, LoginRequiredMixin, CreateView):
+    model = VaccinationSchedule
+    form_class = VaccinationScheduleForm
+    template_name = "livestock/form.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        label = ctx["species_meta"]["label"] if ctx["species_meta"] else "Livestock"
+        ctx["page_title"] = f"Schedule {label} Vaccine / Treatment"
         return ctx
 
     def form_valid(self, form):
         form.instance.farmer = self.request.user
         resp = super().form_valid(form)
         log_activity(self.request.user, "CREATE", "VaccinationSchedule", self.object.pk, self.object.vaccine_name, ip_address=get_client_ip(self.request))
-        messages.success(self.request, f"Vaccination '{self.object.vaccine_name}' scheduled.")
+        messages.success(self.request, f"Health record '{self.object.vaccine_name}' saved.")
         return resp
 
 
 class VaccinationCompleteView(LoginRequiredMixin, FarmerOwnershipMixin, View):
     def post(self, request, pk):
-        sched = get_object_or_404(self.filter_by_owner(VaccinationSchedule.objects.all()), pk=pk)
+        sched = get_object_or_404(self.filter_by_owner(VaccinationSchedule.objects.select_related("group")), pk=pk)
         sched.is_completed = True
         if not sched.administered_date:
             sched.administered_date = date.today()
         sched.save(update_fields=["is_completed", "administered_date"])
         log_activity(request.user, "UPDATE", "VaccinationSchedule", sched.pk, sched.vaccine_name, details="Marked completed", ip_address=get_client_ip(request))
         messages.success(request, f"Marked '{sched.vaccine_name}' as completed.")
-        return redirect("livestock:hub")
+        next_url = request.POST.get("next") or _species_redirect_url(sched.group.animal_type)
+        return redirect(next_url)
+
+
+class LivestockSaleCreateView(_SpeciesFormMixin, LoginRequiredMixin, CreateView):
+    model = LivestockSale
+    form_class = LivestockSaleForm
+    template_name = "livestock/form.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        label = ctx["species_meta"]["label"] if ctx["species_meta"] else "Livestock"
+        ctx["page_title"] = f"Record {label} Sale"
+        return ctx
+
+    def form_valid(self, form):
+        form.instance.farmer = self.request.user
+        resp = super().form_valid(form)
+        log_activity(self.request.user, "CREATE", "LivestockSale", self.object.pk, self.object.buyer_name, ip_address=get_client_ip(self.request))
+        messages.success(self.request, f"Livestock sale (₹{self.object.total_amount}) recorded.")
+        return resp

@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+{% block title %}{{ meta.label }} Management | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<!-- Species Switcher Strip -->
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <a href="{% url 'livestock:hub' %}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> <span data-ta="அனைத்து கால்நடைகளும்">All Livestock</span>
+  </a>
+  {% for slug, sp_m in all_species.items %}
+    <a href="{% url 'livestock:species' slug %}" class="btn btn-sm {% if slug == species_slug %}btn-success{% else %}btn-outline-success bg-white{% endif %}">
+      <i class="bi {{ sp_m.icon }} me-1"></i>{{ sp_m.label }}
+    </a>
+  {% endfor %}
+</div>
+
+<!-- Species Hero Banner -->
+<div class="dashboard-hero-banner d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <h3 class="fw-bold mb-0">{{ meta.label }}</h3>
+      <span class="badge bg-success-subtle text-success border">{{ meta.tamil }}</span>
+      <span class="badge bg-light text-muted border">{{ meta.badge }}</span>
+    </div>
+    <p class="text-muted mb-0 small">
+      Housing: <strong>{{ meta.housing_label }}</strong> &bull; Birth Event: <strong>{{ meta.birth_label }}</strong> &bull; Key Vaccines: <strong>{{ meta.common_vaccines }}</strong>
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'livestock:group_add' %}?species={{ species_slug }}" class="btn btn-sm btn-success btn-quick-action">
+      <i class="bi bi-plus-circle"></i> <span data-ta="கொட்டகை / தொகுதி சேர்">Add Shed / Batch</span>
+    </a>
+    <a href="{% url 'livestock:animal_add' %}?species={{ species_slug }}" class="btn btn-sm btn-outline-success btn-quick-action bg-white">
+      <i class="bi bi-tag"></i> <span data-ta="கால்நடை எண் சேர்">Add Tag / Animal</span>
+    </a>
+    <a href="{% url 'livestock:yield_add' %}?species={{ species_slug }}" class="btn btn-sm btn-outline-primary btn-quick-action bg-white">
+      <i class="bi bi-droplet"></i> <span data-ta="மகசூல் & தீவனம்">Log Yield &amp; Feed</span>
+    </a>
+    <a href="{% url 'livestock:breeding_add' %}?species={{ species_slug }}" class="btn btn-sm btn-outline-info btn-quick-action bg-white">
+      <i class="bi bi-heart"></i> {{ meta.birth_label }} / Breeding
+    </a>
+    <a href="{% url 'livestock:vaccine_add' %}?species={{ species_slug }}" class="btn btn-sm btn-outline-warning text-dark btn-quick-action bg-white">
+      <i class="bi bi-shield-plus"></i> <span data-ta="தடுப்பூசி / சிகிச்சை">Vaccine / Health</span>
+    </a>
+    <a href="{% url 'livestock:sale_add' %}?species={{ species_slug }}" class="btn btn-sm btn-outline-dark btn-quick-action bg-white">
+      <i class="bi bi-cash-coin"></i> <span data-ta="விற்பனை பதிவு">Record Sale</span>
+    </a>
+  </div>
+</div>
+
+<!-- Species Metrics -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="எண்ணிக்கை">Total Count</span>
+      <div class="value text-success">{{ total_count }}</div>
+      <div class="sub-metric text-muted">{{ groups|length }} sheds &bull; {{ tagged_count }} tagged</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="மொத்த மகசூல்">Production Logged</span>
+      <div class="value text-primary">{{ total_yield_qty|floatformat:1 }}</div>
+      <div class="sub-metric text-muted">{{ meta.badge }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="கருவுற்றவை">Pregnant / Gestating</span>
+      <div class="value text-info">{{ pregnant_count }}</div>
+      <div class="sub-metric text-muted">{{ meta.birth_label }} watch</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="வருவாய்">Revenue</span>
+      <div class="value text-success">₹{{ total_revenue|floatformat:0 }}</div>
+      <div class="sub-metric text-muted">Yield + direct sales</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="தீவனம் & மருத்துவ செலவு">Feed &amp; Vet Cost</span>
+      <div class="value text-warning-emphasis">₹{{ total_costs|floatformat:0 }}</div>
+      <div class="sub-metric text-muted">Feed + treatment</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="தடுப்பூசி நிலுவை">Due Vaccines</span>
+      <div class="value text-danger">{{ pending_vaccines }}</div>
+      <div class="sub-metric text-muted">Scheduled care</div>
+    </div>
+  </div>
+</div>
+
+<!-- 1. Sheds / Batches & 2. Individual Animal Tags -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="bi bi-house-door text-success me-2"></i>{{ meta.housing_label }}</h6>
+        <a href="{% url 'livestock:group_add' %}?species={{ species_slug }}" class="btn btn-sm btn-outline-success">+ Add</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Name / Breed</th><th>Count</th><th>Health</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for g in groups %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ g.name }}</div>
+                <div class="small text-muted">{{ g.breed|default:"Mixed" }}{% if g.shed_location %} &bull; {{ g.shed_location }}{% endif %}</div>
+              </td>
+              <td><span class="badge bg-light text-dark border">{{ g.count }}</span></td>
+              <td><span class="badge {% if g.health_status == 'healthy' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">{{ g.get_health_status_display }}</span></td>
+              <td class="text-end"><a href="{% url 'livestock:group_delete' g.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center py-4 text-muted">No {{ meta.label }} sheds/batches yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="bi bi-tags text-primary me-2"></i><span data-ta="தனி கால்நடை எண் / சுயவிவரம்">Individual Animal Tags &amp; Profiles</span></h6>
+        <a href="{% url 'livestock:animal_add' %}?species={{ species_slug }}" class="btn btn-sm btn-outline-primary">+ Tag Animal</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Tag ID</th><th>Gender / Purpose</th><th>Weight</th><th>Status</th><th class="text-end">Edit</th></tr></thead>
+          <tbody>
+            {% for a in animals %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ a.tag_id }}{% if a.nickname %} ({{ a.nickname }}){% endif %}</div>
+                <div class="small text-muted">{{ a.group.name }}</div>
+              </td>
+              <td class="small">{{ a.get_gender_display }} &bull; {{ a.get_purpose_display }}</td>
+              <td>{% if a.weight_kg %}{{ a.weight_kg }} kg{% else %}—{% endif %}</td>
+              <td><span class="badge bg-info-subtle text-info">{{ a.get_status_display }}</span></td>
+              <td class="text-end"><a href="{% url 'livestock:animal_edit' a.pk %}?species={{ species_slug }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">No individual animal tags registered yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Yield & Feed + 4. Breeding / Births -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="bi bi-cup-straw text-primary me-2"></i><span data-ta="மகசூல் & தீவனப் பதிவுகள்">Yield &amp; Feed Ration Logs</span></h6>
+        <a href="{% url 'livestock:yield_add' %}?species={{ species_slug }}" class="btn btn-sm btn-outline-primary">+ Log</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Date</th><th>Batch / Tag</th><th>Output</th><th>Feed</th><th class="text-end">Rev / Cost</th></tr></thead>
+          <tbody>
+            {% for y in yield_logs %}
+            <tr>
+              <td class="small text-muted">{{ y.log_date|date:"d M" }}</td>
+              <td>{{ y.group.name }}{% if y.animal %} ({{ y.animal.tag_id }}){% endif %}</td>
+              <td>
+                <strong>{{ y.quantity }}</strong> <span class="small text-muted">{{ y.get_yield_type_display }}</span>
+                {% if y.fat_pct %}<div class="small text-muted">Fat {{ y.fat_pct }}%</div>{% endif %}
+              </td>
+              <td class="small">{{ y.feed_type|default:"—" }}{% if y.feed_quantity_kg %} ({{ y.feed_quantity_kg }} kg){% endif %}</td>
+              <td class="text-end"><span class="text-success fw-semibold">₹{{ y.revenue_amount|floatformat:0 }}</span> / <span class="text-muted">₹{{ y.feed_cost|floatformat:0 }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">No yield logs for {{ meta.label }} yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="bi bi-heart text-danger me-2"></i>{{ meta.birth_label }} &amp; Breeding Tracker</h6>
+        <a href="{% url 'livestock:breeding_add' %}?species={{ species_slug }}" class="btn btn-sm btn-outline-danger">+ Add</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Event</th><th>Service Date</th><th>Expected</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for b in breeding_logs %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ b.get_event_type_display }}</div>
+                <div class="small text-muted">{{ b.group.name }}{% if b.animal %} &bull; {{ b.animal.tag_id }}{% endif %}</div>
+              </td>
+              <td class="small">{{ b.service_date|date:"d M Y" }}</td>
+              <td class="small">{{ b.expected_delivery_date|date:"d M Y"|default:"—" }}</td>
+              <td><span class="badge {% if b.status == 'delivered' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">{{ b.get_status_display }}</span></td>
+              <td class="text-end">
+                {% if b.status != 'delivered' %}
+                <form method="post" action="{% url 'livestock:breeding_complete' b.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-success" style="padding: 0.2rem 0.55rem;"><i class="bi bi-check2"></i></button>
+                </form>
+                {% else %}
+                  <span class="small text-muted">{{ b.offspring_count }} born</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">No breeding / {{ meta.birth_label|lower }} records yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 5. Health/Vaccines + 6. Sales -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="bi bi-shield-check text-warning me-2"></i><span data-ta="தடுப்பூசி & மருத்துவ பதிவு">Health, Vaccines &amp; Treatments</span></h6>
+        <a href="{% url 'livestock:vaccine_add' %}?species={{ species_slug }}" class="btn btn-sm btn-outline-warning text-dark">+ Add</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Vaccine / Treatment</th><th>Due Date</th><th>Cost</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for v in vaccinations %}
+            <tr>
+              <td><div class="fw-semibold">{{ v.vaccine_name }}</div><div class="small text-muted">{{ v.get_record_kind_display }} &bull; {{ v.group.name }}</div></td>
+              <td class="small">{{ v.next_due_date|date:"d M Y" }}</td>
+              <td>₹{{ v.cost|floatformat:0 }}</td>
+              <td>
+                {% if v.is_completed %}<span class="badge bg-success-subtle text-success">Completed</span>
+                {% elif v.next_due_date < today %}<span class="badge bg-danger-subtle text-danger">Overdue</span>
+                {% else %}<span class="badge bg-warning-subtle text-warning-emphasis">Pending</span>{% endif %}
+              </td>
+              <td class="text-end">
+                {% if not v.is_completed %}
+                <form method="post" action="{% url 'livestock:vaccine_complete' v.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-success" style="padding: 0.2rem 0.55rem;"><i class="bi bi-check2"></i></button>
+                </form>
+                {% else %}
+                  <span class="small text-muted">{{ v.administered_date|date:"d M" }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">No health or vaccine records yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="bi bi-cash-coin text-success me-2"></i><span data-ta="விற்பனைப் பதிவுகள்">Sales Ledger</span></h6>
+        <a href="{% url 'livestock:sale_add' %}?species={{ species_slug }}" class="btn btn-sm btn-outline-dark">+ Sale</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Buyer / Type</th><th>Date</th><th>Qty</th><th class="text-end">Amount</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for s in sales %}
+            <tr>
+              <td><div class="fw-semibold">{{ s.buyer_name }}</div><div class="small text-muted">{{ s.get_sale_category_display }}</div></td>
+              <td class="small">{{ s.sale_date|date:"d M Y" }}</td>
+              <td class="small">{{ s.quantity }} {{ s.unit_label }}</td>
+              <td class="text-end fw-bold text-success">₹{{ s.total_amount|floatformat:0 }}</td>
+              <td><span class="badge {% if s.payment_status == 'paid' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">{{ s.get_payment_status_display }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">No sales recorded for {{ meta.label }} yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

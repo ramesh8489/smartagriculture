@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Livestock, Dairy & Poultry | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="dashboard-hero-banner d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">
+      <i class="bi bi-heart-pulse text-success me-2"></i><span data-ta="கால்நடை, பால் பண்ணை & கோழி வளர்ப்பு">Livestock, Dairy &amp; Poultry</span>
+    </h3>
+    <p class="text-muted mb-0 small" data-ta="மாடு, ஆடு, கோழி எண்ணிக்கை, தினசரி பால்/முட்டை மகசூல், தீவனச் செலவு மற்றும் தடுப்பூசி அட்டவணையை நிர்வகிக்கவும்.">
+      Manage herds and poultry batches, log daily milk &amp; egg yield, feed costs, and vaccination schedules.
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'livestock:group_add' %}" class="btn btn-sm btn-success btn-quick-action">
+      <i class="bi bi-plus-circle"></i> <span data-ta="கால்நடை குழு சேர்">Add Animal Group</span>
+    </a>
+    <a href="{% url 'livestock:yield_add' %}" class="btn btn-sm btn-outline-primary btn-quick-action bg-white">
+      <i class="bi bi-droplet"></i> <span data-ta="பால் / முட்டை பதிவு">Log Yield &amp; Feed</span>
+    </a>
+    <a href="{% url 'livestock:vaccine_add' %}" class="btn btn-sm btn-outline-warning text-dark btn-quick-action bg-white">
+      <i class="bi bi-shield-plus"></i> <span data-ta="தடுப்பூசி அட்டவணை">Schedule Vaccine</span>
+    </a>
+  </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="மொத்த கால்நடைகள்">Total Animals / Birds</span>
+      <div class="value text-success">{{ total_animals }}</div>
+      <div class="sub-metric text-muted">{{ groups|length }} <span data-ta="குழுக்கள்">groups</span></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="பால் & முட்டை மகசூல்">Milk &amp; Egg Yield</span>
+      <div class="value text-primary">{{ milk_liters|floatformat:1 }} <span class="fs-6 fw-normal text-muted">L</span></div>
+      <div class="sub-metric text-muted">{{ eggs_count|floatformat:0 }} <span data-ta="முட்டைகள்">eggs logged</span></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="கால்நடை வருவாய்">Livestock Revenue</span>
+      <div class="value text-success">₹{{ total_revenue|floatformat:0 }}</div>
+      <div class="sub-metric text-muted"><span data-ta="செலவு:">Cost:</span> ₹{{ total_costs|floatformat:0 }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="நிலுவை தடுப்பூசி">Pending Vaccines</span>
+      <div class="value text-warning-emphasis">{{ pending_vaccines_count }}</div>
+      <div class="sub-metric text-muted" data-ta="சுகாதார நினைவூட்டல்">Health reminders</div>
+    </div>
+  </div>
+</div>
+
+<!-- Herd / Flock Groups -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0"><i class="bi bi-collection text-success me-2"></i><span data-ta="பண்ணை கால்நடை & கோழி தொகுதிகள்">Registered Livestock &amp; Poultry Groups</span></h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Animal Type</th>
+          <th>Breed</th>
+          <th>Count</th>
+          <th>Farm</th>
+          <th>Health</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in groups %}
+        <tr>
+          <td class="fw-semibold">{{ g.name }}</td>
+          <td>{{ g.get_animal_type_display }}</td>
+          <td>{{ g.breed|default:"—" }}</td>
+          <td><span class="badge bg-light text-dark border">{{ g.count }}</span></td>
+          <td>{{ g.farm.name|default:"—" }}</td>
+          <td>
+            <span class="badge {% if g.health_status == 'healthy' %}bg-success-subtle text-success{% elif g.health_status == 'quarantine' %}bg-danger-subtle text-danger{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
+              {{ g.get_health_status_display }}
+            </span>
+          </td>
+          <td class="text-end">
+            <a href="{% url 'livestock:group_delete' g.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-4 text-muted" data-ta="கால்நடை குழுக்கள் எதுவும் சேர்க்கப்படவில்லை.">No livestock groups added yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Daily Yield & Feed Logs -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="bi bi-cup-straw text-primary me-2"></i><span data-ta="தினசரி பால் / முட்டை & தீவனப் பதிவுகள்">Daily Yield &amp; Feed Logs</span></h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Group</th><th>Date</th><th>Yield</th><th class="text-end">Revenue</th><th class="text-end">Feed Cost</th></tr></thead>
+          <tbody>
+            {% for y in yield_logs %}
+            <tr>
+              <td class="fw-semibold">{{ y.group.name }}</td>
+              <td class="small text-muted">{{ y.log_date|date:"d M" }}</td>
+              <td>{{ y.quantity }} <span class="small text-muted">{{ y.get_yield_type_display }}</span></td>
+              <td class="text-end text-success fw-semibold">₹{{ y.revenue_amount|floatformat:0 }}</td>
+              <td class="text-end text-muted">₹{{ y.feed_cost|floatformat:0 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted" data-ta="மகசூல் பதிவுகள் இன்னும் இல்லை.">No yield logs recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vaccination Schedule -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="bi bi-shield-check text-warning me-2"></i><span data-ta="தடுப்பூசி & சுகாதார அட்டவணை">Vaccination &amp; Health Schedule</span></h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Vaccine</th><th>Group</th><th>Due Date</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for v in vaccinations %}
+            <tr>
+              <td class="fw-semibold">{{ v.vaccine_name }}</td>
+              <td>{{ v.group.name }}</td>
+              <td class="small text-muted">{{ v.next_due_date|date:"d M Y" }}</td>
+              <td>
+                {% if v.is_completed %}
+                  <span class="badge bg-success-subtle text-success">Completed</span>
+                {% elif v.next_due_date < today %}
+                  <span class="badge bg-danger-subtle text-danger">Overdue</span>
+                {% else %}
+                  <span class="badge bg-warning-subtle text-warning-emphasis">Pending</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                {% if not v.is_completed %}
+                <form method="post" action="{% url 'livestock:vaccine_complete' v.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-success" style="padding: 0.25rem 0.6rem;">
+                    <i class="bi bi-check2"></i> <span data-ta="முடிந்தது">Done</span>
+                  </button>
+                </form>
+                {% else %}
+                  <span class="text-muted small">{{ v.administered_date|date:"d M" }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted" data-ta="தடுப்பூசி அட்டவணைகள் இல்லை.">No vaccination schedules yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

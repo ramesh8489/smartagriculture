@@ -256,6 +256,7 @@ class LanguageSwitchTests(TestCase):
             "soil:list",
             "operations:hub",
             "marketplace:list",
+            "livestock:hub",
             "alerts:list",
             "reports:home",
         ):

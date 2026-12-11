@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     
     <!-- Custom Design System -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261211e">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261211f">
 </head>
 <body>
 
@@ -55,7 +55,7 @@
 
         <!-- 2. Farm Operations Dropdown -->
         <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle {% if '/farmers/farms/' in request.path or '/crops/' in request.path or '/irrigation/' in request.path or '/operations/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <a class="nav-link dropdown-toggle {% if '/farmers/farms/' in request.path or '/crops/' in request.path or '/irrigation/' in request.path or '/operations/' in request.path or '/livestock/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-pin-map"></i> <span data-ta="பண்ணை">Farm Ops</span>
           </a>
           <ul class="dropdown-menu shadow">
@@ -77,6 +77,11 @@
             <li>
               <a class="dropdown-item" href="{% url 'operations:hub' %}">
                 <i class="bi bi-tools"></i> <span data-ta="தொழிலாளர்கள் & இயந்திரம்">Labor & Equipment</span>
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'livestock:hub' %}">
+                <i class="bi bi-heart-pulse"></i> <span data-ta="கால்நடை & பால்">Livestock &amp; Dairy</span>
               </a>
             </li>
           </ul>
@@ -347,7 +352,7 @@
 
 <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{% static 'js/i18n.js' %}?v=20261211e"></script>
-<script src="{% static 'js/pwa.js' %}?v=20261211e"></script>
+<script src="{% static 'js/i18n.js' %}?v=20261211f"></script>
+<script src="{% static 'js/pwa.js' %}?v=20261211f"></script>
 </body>
 </html>

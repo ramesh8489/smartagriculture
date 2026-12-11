@@ -124,7 +124,7 @@
 
 <!-- Smart Tools & Portals Quick Strip -->
 <div class="row g-2 mb-4">
-  <div class="col-6 col-md-3">
+  <div class="col-6 col-md-4 col-xl-2">
     <a href="{% url 'schemes:list' %}" class="card card-hover p-3 text-decoration-none h-100">
       <div class="d-flex align-items-center gap-2">
         <span class="activity-badge bg-success-subtle text-success"><i class="bi bi-bank"></i></span>
@@ -135,7 +135,7 @@
       </div>
     </a>
   </div>
-  <div class="col-6 col-md-3">
+  <div class="col-6 col-md-4 col-xl-2">
     <a href="{% url 'soil:list' %}" class="card card-hover p-3 text-decoration-none h-100">
       <div class="d-flex align-items-center gap-2">
         <span class="activity-badge bg-info-subtle text-info"><i class="bi bi-moisture"></i></span>
@@ -146,7 +146,7 @@
       </div>
     </a>
   </div>
-  <div class="col-6 col-md-3">
+  <div class="col-6 col-md-4 col-xl-2">
     <a href="{% url 'operations:hub' %}" class="card card-hover p-3 text-decoration-none h-100">
       <div class="d-flex align-items-center gap-2">
         <span class="activity-badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-tools"></i></span>
@@ -157,13 +157,35 @@
       </div>
     </a>
   </div>
-  <div class="col-6 col-md-3">
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{% url 'livestock:hub' %}" class="card card-hover p-3 text-decoration-none h-100">
+      <div class="d-flex align-items-center gap-2">
+        <span class="activity-badge bg-success-subtle text-success"><i class="bi bi-heart-pulse"></i></span>
+        <div>
+          <div class="fw-bold text-dark small" data-ta="கால்நடை & பால்">Livestock &amp; Dairy</div>
+          <div class="text-muted" style="font-size: 0.75rem;" data-ta="பால் & கோழி">Milk, Eggs &amp; Vet</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
     <a href="{% url 'marketplace:list' %}" class="card card-hover p-3 text-decoration-none h-100">
       <div class="d-flex align-items-center gap-2">
         <span class="activity-badge bg-primary-subtle text-primary"><i class="bi bi-shop"></i></span>
         <div>
           <div class="fw-bold text-dark small" data-ta="நேரடி அறுவடை சந்தை">Harvest Market</div>
           <div class="text-muted" style="font-size: 0.75rem;" data-ta="நேரடி விற்பனை">Direct Buyer Orders</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{% url 'weather:list' %}" class="card card-hover p-3 text-decoration-none h-100">
+      <div class="d-flex align-items-center gap-2">
+        <span class="activity-badge bg-info-subtle text-info"><i class="bi bi-cloud-sun"></i></span>
+        <div>
+          <div class="fw-bold text-dark small" data-ta="நேரலை வானிலை">Live Weather</div>
+          <div class="text-muted" style="font-size: 0.75rem;" data-ta="மாவட்டம் & ஊர்">District &amp; Village</div>
         </div>
       </div>
     </a>

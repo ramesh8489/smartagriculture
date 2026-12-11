@@ -33,6 +33,7 @@ urlpatterns = [
     path("soil/", include("apps.soil.urls")),
     path("operations/", include("apps.operations.urls")),
     path("marketplace/", include("apps.marketplace.urls")),
+    path("livestock/", include("apps.livestock.urls")),
 ]
 
 if settings.DEBUG:

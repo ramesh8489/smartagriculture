@@ -29,6 +29,10 @@ urlpatterns = [
     path("alerts/", include("apps.alerts.urls")),
     path("reports/", include("apps.reports.urls")),
     path("recommend/", include("apps.recommendation.urls")),
+    path("schemes/", include("apps.schemes.urls")),
+    path("soil/", include("apps.soil.urls")),
+    path("operations/", include("apps.operations.urls")),
+    path("marketplace/", include("apps.marketplace.urls")),
 ]
 
 if settings.DEBUG:

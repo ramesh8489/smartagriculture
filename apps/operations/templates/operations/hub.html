@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Labor & Equipment Tracker | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="dashboard-hero-banner d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">
+      <i class="bi bi-tools text-success me-2"></i><span data-ta="பண்ணை தொழிலாளர்கள் & இயந்திர வாடகை">Farm Labor & Equipment Tracker</span>
+    </h3>
+    <p class="text-muted mb-0 small" data-ta="தொழிலாளர் வருகை, கூலி மற்றும் டிராக்டர் / இயந்திர பயன்பாட்டைக் கண்காணிக்கவும்.">
+      Track worker attendance, daily wages, owned/rented tractors, fuel, and hiring costs.
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'operations:worker_add' %}" class="btn btn-sm btn-success btn-quick-action"><i class="bi bi-person-plus"></i> <span data-ta="தொழிலாளர் சேர்">Add Worker</span></a>
+    <a href="{% url 'operations:labor_add' %}" class="btn btn-sm btn-outline-success btn-quick-action bg-white"><i class="bi bi-calendar-check"></i> <span data-ta="வருகை / கூலி பதிவு">Log Attendance</span></a>
+    <a href="{% url 'operations:equipment_add' %}" class="btn btn-sm btn-outline-primary btn-quick-action bg-white"><i class="bi bi-truck"></i> <span data-ta="இயந்திரம் சேர்">Add Equipment</span></a>
+    <a href="{% url 'operations:usage_add' %}" class="btn btn-sm btn-outline-warning text-dark btn-quick-action bg-white"><i class="bi bi-fuel-pump"></i> <span data-ta="இயந்திர பயன்பாடு">Log Usage</span></a>
+  </div>
+</div>
+
+<!-- Metrics -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="செயலில் உள்ள தொழிலாளர்கள்">Active Workers</span>
+      <div class="value text-success">{{ active_workers_count }}</div>
+      <div class="sub-metric text-muted" data-ta="பண்ணை குழு">Registered crew</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="மொத்த கூலி செலவு">Total Wages Paid</span>
+      <div class="value text-primary">₹{{ total_wages|floatformat:0 }}</div>
+      <div class="sub-metric text-muted" data-ta="தொழிலாளர் செலவு">Labor payroll</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="இயந்திரங்கள்">Equipment Units</span>
+      <div class="value text-info">{{ equipment_count }}</div>
+      <div class="sub-metric text-muted" data-ta="சொந்த & வாடகை">Owned & rented</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="இயந்திரம் & எரிபொருள் செலவு">Machinery & Fuel Cost</span>
+      <div class="value text-warning-emphasis">₹{{ total_machinery_cost|floatformat:0 }}</div>
+      <div class="sub-metric text-muted" data-ta="வாடகை + டீசல்">Rental + fuel</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Labor Logs -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="bi bi-people text-success me-2"></i><span data-ta="சமீபத்திய தொழிலாளர் வருகை">Recent Labor Attendance</span></h6>
+        <span class="badge bg-light text-muted border">{{ workers|length }} workers</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Worker</th><th>Farm</th><th>Date</th><th>Status</th><th class="text-end">Wage</th></tr></thead>
+          <tbody>
+            {% for log in labor_logs %}
+            <tr>
+              <td><div class="fw-semibold">{{ log.worker.name }}</div><div class="text-muted small">{{ log.task_description }}</div></td>
+              <td>{{ log.farm.name }}</td>
+              <td class="small text-muted">{{ log.work_date|date:"d M" }}</td>
+              <td><span class="badge bg-success-subtle text-success">{{ log.get_attendance_display }}</span></td>
+              <td class="text-end fw-semibold">₹{{ log.wage_paid|floatformat:0 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">No labor logs recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Equipment Logs -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="bi bi-truck text-primary me-2"></i><span data-ta="டிராக்டர் & இயந்திர பயன்பாடு">Tractor & Equipment Usage</span></h6>
+        <span class="badge bg-light text-muted border">{{ equipment_list|length }} units</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Equipment</th><th>Farm</th><th>Date</th><th>Hours</th><th class="text-end">Total Cost</th></tr></thead>
+          <tbody>
+            {% for u in equipment_logs %}
+            <tr>
+              <td><div class="fw-semibold">{{ u.equipment.name }}</div><div class="text-muted small">{{ u.equipment.get_ownership_display }}</div></td>
+              <td>{{ u.farm.name }}</td>
+              <td class="small text-muted">{{ u.used_date|date:"d M" }}</td>
+              <td>{{ u.hours_used }} hrs</td>
+              <td class="text-end fw-semibold">₹{{ u.total_cost|floatformat:0 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">No machinery logs recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

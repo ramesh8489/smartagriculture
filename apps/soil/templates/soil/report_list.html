@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Soil Health & NPK Calculator | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="dashboard-hero-banner d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">
+      <i class="bi bi-moisture text-success me-2"></i><span data-ta="மண் வளம் & உர கணக்கீடு (NPK)">Soil Health & NPK Calculator</span>
+    </h3>
+    <p class="text-muted mb-0 small" data-ta="மண் பரிசோதனை pH மற்றும் NPK அளவுகளைப் பதிவு செய்து உர அளவைப் பெறுங்கள்.">
+      Log soil lab test results to get pH status and exact Urea, DAP, and MOP dosage per acre.
+    </p>
+  </div>
+  <div>
+    <a href="{% url 'soil:add' %}" class="btn btn-sm btn-success btn-quick-action">
+      <i class="bi bi-plus-circle"></i> <span data-ta="புதிய மண் அறிக்கை சேர்">New Soil Test & Calculate NPK</span>
+    </a>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th data-ta="பண்ணை">Farm</th>
+          <th data-ta="இலக்கு பயிர்">Target Crop</th>
+          <th data-ta="தேதி">Sample Date</th>
+          <th>pH</th>
+          <th>N / P / K (kg/ha)</th>
+          <th data-ta="கரிம கார்பன்">Organic C%</th>
+          <th class="text-end" data-ta="செயல்கள்">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+        <tr>
+          <td class="fw-semibold">{{ r.farm.name }}</td>
+          <td>{{ r.target_crop.name|default:"General" }}</td>
+          <td>{{ r.sample_date|date:"d M Y" }}</td>
+          <td><span class="badge bg-info-subtle text-info">{{ r.ph_level }}</span></td>
+          <td class="fw-medium">{{ r.nitrogen_kg_ha }} / {{ r.phosphorus_kg_ha }} / {{ r.potassium_kg_ha }}</td>
+          <td>{{ r.organic_carbon_pct }}%</td>
+          <td class="text-end">
+            <a href="{% url 'soil:detail' r.pk %}" class="btn btn-sm btn-outline-success" data-ta="விவரங்கள்">View NPK Plan</a>
+            <a href="{% url 'soil:delete' r.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="text-center py-5 text-muted">
+            <i class="bi bi-moisture fs-1 d-block mb-2 opacity-50"></i>
+            <span data-ta="மண் பரிசோதனை அறிக்கைகள் இல்லை.">No soil test reports recorded yet.</span>
+            <a href="{% url 'soil:add' %}" class="fw-semibold text-success ms-1" data-ta="முதல் அறிக்கையைச் சேர்க்கவும்">Log your first soil test</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

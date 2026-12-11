@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Soil Health Report | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="dashboard-hero-banner d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">🧪 {{ report.farm.name }} — <span data-ta="மண் வள அட்டை">Soil Health Card</span></h3>
+    <p class="text-muted mb-0 small">
+      {{ report.lab_name }} &bull; {{ report.sample_date|date:"d M Y" }} &bull; Target Crop: <strong>{{ report.target_crop.name|default:"General" }}</strong>
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'soil:list' %}" class="btn btn-sm btn-outline-secondary bg-white" data-ta="பின்செல்">Back to Reports</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="மண் வள மதிப்பெண்">Soil Health Score</span>
+      <div class="value text-success">{{ analysis.health_score }}/100</div>
+      <div class="sub-metric text-muted">Organic C: {{ report.organic_carbon_pct }}% ({{ analysis.oc_rating.0 }})</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label">Soil pH ({{ report.ph_level }})</span>
+      <div class="value fs-4 text-{{ analysis.ph_status.1 }}">{{ analysis.ph_status.0 }}</div>
+      <div class="sub-metric small text-muted">{{ analysis.ph_status.2 }}</div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card p-3 h-100">
+      <h6 class="fw-bold mb-3" data-ta="NPK சத்து நிலை">Nutrient Levels (kg/ha)</h6>
+      <div class="d-flex justify-content-between small mb-1">
+        <span>Nitrogen (N): <strong>{{ report.nitrogen_kg_ha }}</strong></span>
+        <span class="badge bg-{{ analysis.n_rating.1 }}-subtle text-{{ analysis.n_rating.1 }}">{{ analysis.n_rating.0 }}</span>
+      </div>
+      <div class="d-flex justify-content-between small mb-1">
+        <span>Phosphorus (P): <strong>{{ report.phosphorus_kg_ha }}</strong></span>
+        <span class="badge bg-{{ analysis.p_rating.1 }}-subtle text-{{ analysis.p_rating.1 }}">{{ analysis.p_rating.0 }}</span>
+      </div>
+      <div class="d-flex justify-content-between small">
+        <span>Potassium (K): <strong>{{ report.potassium_kg_ha }}</strong></span>
+        <span class="badge bg-{{ analysis.k_rating.1 }}-subtle text-{{ analysis.k_rating.1 }}">{{ analysis.k_rating.0 }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0" data-ta="ஏக்கருக்கு பரிந்துரைக்கப்படும் உரம்">Recommended Dosage (Per Acre)</h6></div>
+      <div class="card-body">
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between"><span>Urea (46-0-0)</span><strong>{{ analysis.dosage_per_acre.urea_kg }} kg/acre</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>DAP (18-46-0)</span><strong>{{ analysis.dosage_per_acre.dap_kg }} kg/acre</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>MOP / Potash (0-0-60)</span><strong>{{ analysis.dosage_per_acre.mop_kg }} kg/acre</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Organic Compost / FYM</span><strong>{{ analysis.dosage_per_acre.compost_kg }} kg/acre</strong></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0">Total Requirement ({{ analysis.dosage_total_farm.acres }} acres)</h6></div>
+      <div class="card-body">
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between"><span>Total Urea</span><strong class="text-success">{{ analysis.dosage_total_farm.urea_kg }} kg</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Total DAP</span><strong class="text-success">{{ analysis.dosage_total_farm.dap_kg }} kg</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Total MOP</span><strong class="text-success">{{ analysis.dosage_total_farm.mop_kg }} kg</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Total Organic Compost</span><strong class="text-success">{{ analysis.dosage_total_farm.compost_kg }} kg</strong></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

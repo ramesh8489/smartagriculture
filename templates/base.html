@@ -55,7 +55,7 @@
 
         <!-- 2. Farm Operations Dropdown -->
         <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle {% if '/farmers/farms/' in request.path or '/crops/' in request.path or '/irrigation/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <a class="nav-link dropdown-toggle {% if '/farmers/farms/' in request.path or '/crops/' in request.path or '/irrigation/' in request.path or '/operations/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-pin-map"></i> <span data-ta="பண்ணை">Farm Ops</span>
           </a>
           <ul class="dropdown-menu shadow">
@@ -74,12 +74,17 @@
                 <i class="bi bi-droplet-half"></i> Irrigation Schedules
               </a>
             </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'operations:hub' %}">
+                <i class="bi bi-tools"></i> <span data-ta="தொழிலாளர்கள் & இயந்திரம்">Labor & Equipment</span>
+              </a>
+            </li>
           </ul>
         </li>
 
         <!-- 3. Smart Agri & AI Dropdown -->
         <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle {% if '/disease/' in request.path or '/recommend/' in request.path or '/weather/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <a class="nav-link dropdown-toggle {% if '/disease/' in request.path or '/recommend/' in request.path or '/weather/' in request.path or '/soil/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-cpu"></i> <span data-ta="வேளாண் AI">Smart Agri</span>
           </a>
           <ul class="dropdown-menu shadow">
@@ -94,6 +99,11 @@
               </a>
             </li>
             <li>
+              <a class="dropdown-item" href="{% url 'soil:list' %}">
+                <i class="bi bi-moisture"></i> <span data-ta="மண் வளம் & NPK">Soil Health & NPK</span>
+              </a>
+            </li>
+            <li>
               <a class="dropdown-item" href="{% url 'weather:list' %}">
                 <i class="bi bi-cloud-sun"></i> Weather Forecast
               </a>
@@ -103,13 +113,18 @@
 
         <!-- 4. Business & Inventory Dropdown -->
         <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle {% if '/market/' in request.path or '/sales/' in request.path or '/inventory/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <a class="nav-link dropdown-toggle {% if '/market/' in request.path or '/marketplace/' in request.path or '/sales/' in request.path or '/inventory/' in request.path or '/schemes/' in request.path %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-cash-stack"></i> <span data-ta="வணிகம்">Business Hub</span>
           </a>
           <ul class="dropdown-menu shadow">
             <li>
               <a class="dropdown-item" href="{% url 'market:price_list' %}">
                 <i class="bi bi-graph-up-arrow"></i> Market Intelligence
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'marketplace:list' %}">
+                <i class="bi bi-shop"></i> <span data-ta="நேரடி அறுவடை சந்தை">Harvest Marketplace</span>
               </a>
             </li>
             <li>
@@ -120,6 +135,12 @@
             <li>
               <a class="dropdown-item" href="{% url 'inventory:item_list' %}">
                 <i class="bi bi-boxes"></i> Inventory & Supplies
+              </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item" href="{% url 'schemes:list' %}">
+                <i class="bi bi-bank"></i> <span data-ta="அரசு திட்டங்கள் & மானியங்கள்">Govt Schemes & Subsidies</span>
               </a>
             </li>
           </ul>
@@ -151,6 +172,13 @@
             <li>
               <a class="dropdown-item" href="{% url 'farmers:audit_logs' %}">
                 <i class="bi bi-shield-check"></i> Audit Activity Logs
+              </a>
+            </li>
+            {% endif %}
+            {% if user.is_staff %}
+            <li>
+              <a class="dropdown-item" href="{% url 'dashboard:integrations' %}">
+                <i class="bi bi-plug"></i> <span data-ta="நேரலை API நிலை">Live API & Integrations</span>
               </a>
             </li>
             {% endif %}

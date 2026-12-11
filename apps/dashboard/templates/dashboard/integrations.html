@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}System Integrations & Live APIs | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="dashboard-hero-banner d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">
+      <i class="bi bi-plug-fill text-success me-2"></i><span data-ta="நேரலை API & கணினி இணைப்புகள்">System Integrations & Live API Status</span>
+    </h3>
+    <p class="text-muted mb-0 small" data-ta="வானிலை, AI, மின்னஞ்சல் மற்றும் SMS இணைப்புகளின் நேரலை நிலையைப் பார்க்கவும்.">
+      Monitor live API connections vs demo fallback mode and production environment readiness.
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'dashboard:admin_home' %}" class="btn btn-sm btn-outline-success bg-white" data-ta="நிர்வாக மேலோட்டம்">Admin Overview</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="தரவுத்தளம்">Database Engine</span>
+      <div class="value text-primary text-uppercase">{{ db_engine }}</div>
+      <div class="sub-metric text-muted">Active storage backend</div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="இயக்க முறை">Runtime Mode</span>
+      <div class="value {% if debug_mode %}text-warning{% else %}text-success{% endif %}">
+        {% if debug_mode %}Development (DEBUG=True){% else %}Production (DEBUG=False){% endif %}
+      </div>
+      <div class="sub-metric text-muted">Set DJANGO_DEBUG=False on Render</div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th data-ta="சேவை">Integration</th>
+          <th data-ta="நிலை">Status</th>
+          <th data-ta="அமைப்பு">Environment Variable / Path</th>
+          <th data-ta="விளக்கம்">Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in integrations %}
+        <tr>
+          <td class="fw-semibold">{{ item.name }}</td>
+          <td>
+            {% if item.is_live %}
+              <span class="badge bg-success-subtle text-success border border-success-subtle">{{ item.mode_label }}</span>
+            {% else %}
+              <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{ item.mode_label }}</span>
+            {% endif %}
+          </td>
+          <td><code>{{ item.env_var }}</code></td>
+          <td class="small text-muted">{{ item.detail }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

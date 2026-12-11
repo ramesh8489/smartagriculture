@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}Govt Schemes & Subsidies | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="dashboard-hero-banner d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">
+      <i class="bi bi-bank text-success me-2"></i><span data-ta="அரசு திட்டங்கள் & மானியங்கள்">Government Schemes & Subsidies</span>
+    </h3>
+    <p class="text-muted mb-0 small" data-ta="PM-KISAN, பயிர் காப்பீடு, கடன் மற்றும் மானிய திட்டங்களுக்கு விண்ணப்பிக்கவும்.">
+      Discover Central & State agricultural schemes, check eligibility, and track subsidy applications.
+    </p>
+  </div>
+  {% if is_officer %}
+  <div>
+    <a href="{% url 'schemes:add' %}" class="btn btn-sm btn-success btn-quick-action">
+      <i class="bi bi-plus-circle"></i> <span data-ta="புதிய திட்டம் சேர்">Add New Scheme</span>
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="செயலில் உள்ள திட்டங்கள்">Available Schemes</span>
+      <div class="value text-success">{{ schemes|length }}</div>
+      <div class="sub-metric text-muted" data-ta="விண்ணப்பிக்க தயார்">Active programs</div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="விண்ணப்பங்கள்">Applications</span>
+      <div class="value text-primary">{{ application_count }}</div>
+      <div class="sub-metric text-muted" data-ta="சமர்ப்பிக்கப்பட்டவை">Submitted & tracked</div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="அங்கீகரிக்கப்பட்ட மானியம்">Approved / Disbursed</span>
+      <div class="value text-success">₹{{ approved_total|floatformat:0 }}</div>
+      <div class="sub-metric text-muted" data-ta="மொத்த உதவித் தொகை">Total subsidy value</div>
+    </div>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="card mb-4 shadow-sm">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-12 col-md-6">
+        <label class="form-label small mb-1" data-ta="தேடு">Search</label>
+        <input type="search" name="q" value="{{ current_q }}" class="form-control" placeholder="Search PM-KISAN, insurance, irrigation, credit...">
+      </div>
+      <div class="col-8 col-md-4">
+        <label class="form-label small mb-1" data-ta="வகை">Category</label>
+        <select name="category" class="form-select">
+          <option value="" data-ta="அனைத்து வகைகளும்">All Categories</option>
+          {% for code, label in categories %}
+            <option value="{{ code }}" {% if current_category == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-4 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary-green flex-grow-1" data-ta="வடிகட்டு">Filter</button>
+        <a href="{% url 'schemes:list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Schemes Grid -->
+<div class="row g-3 mb-5">
+  {% for s in schemes %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card card-hover h-100 shadow-sm">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <span class="badge bg-success-subtle text-success border border-success-subtle">{{ s.get_category_display }}</span>
+          <span class="badge bg-light text-muted border">{{ s.code }}</span>
+        </div>
+        <h5 class="fw-bold mb-1">{{ s.title }}</h5>
+        <div class="text-muted small mb-2"><i class="bi bi-building me-1"></i>{{ s.provider }}</div>
+        <p class="small text-dark mb-2"><strong>Benefit:</strong> {{ s.benefit_summary }}</p>
+        {% if s.max_benefit_amount %}
+          <div class="mb-2 text-success fw-bold small">Up to ₹{{ s.max_benefit_amount|floatformat:0 }}</div>
+        {% endif %}
+        <div class="small text-muted mb-3 flex-grow-1">
+          <div><strong>Eligibility:</strong> {{ s.eligibility_criteria|truncatechars:120 }}</div>
+          {% if s.required_documents %}
+            <div class="mt-1"><strong>Docs:</strong> {{ s.required_documents|truncatechars:90 }}</div>
+          {% endif %}
+        </div>
+        <div class="d-flex gap-2 pt-2 border-top">
+          <a href="{% url 'schemes:apply' s.pk %}" class="btn btn-sm btn-primary-green flex-grow-1">
+            <i class="bi bi-send-check"></i> <span data-ta="விண்ணப்பிக்கவும்">Apply Now</span>
+          </a>
+          {% if s.official_url %}
+            <a href="{{ s.official_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" title="Official Portal">
+              <i class="bi bi-box-arrow-up-right"></i>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="card p-5 text-center text-muted">
+      <i class="bi bi-bank fs-1 opacity-50 mb-2"></i>
+      <p class="mb-0" data-ta="தற்போது திட்டங்கள் எதுவும் இல்லை.">No matching schemes found.</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Applications Table -->
+<div class="card shadow-sm">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0">
+      <i class="bi bi-clipboard2-check text-primary me-2"></i><span data-ta="திட்ட விண்ணப்பங்கள்">Scheme Applications</span>
+    </h6>
+    <span class="badge bg-light text-muted border">{{ applications|length }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th data-ta="திட்டம்">Scheme</th>
+          {% if is_officer %}<th data-ta="விவசாயி">Farmer</th>{% endif %}
+          <th data-ta="பண்ணை">Farm</th>
+          <th data-ta="கோரிய தொகை">Amount</th>
+          <th data-ta="நிலை">Status</th>
+          <th data-ta="தேதி">Applied</th>
+          {% if is_officer %}<th class="text-end" data-ta="ஆய்வு">Review</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ app.scheme.title }}</div>
+            {% if app.review_remarks %}
+              <div class="text-muted small">{{ app.review_remarks }}</div>
+            {% endif %}
+          </td>
+          {% if is_officer %}
+          <td>{{ app.farmer.username }}</td>
+          {% endif %}
+          <td>{{ app.farm.name|default:"—" }}</td>
+          <td class="fw-semibold">₹{{ app.requested_amount|floatformat:0 }}</td>
+          <td>
+            <span class="badge {% if app.status == 'approved' or app.status == 'disbursed' %}bg-success-subtle text-success{% elif app.status == 'rejected' %}bg-danger-subtle text-danger{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
+              {{ app.get_status_display }}
+            </span>
+          </td>
+          <td class="text-muted small">{{ app.applied_at|date:"d M Y" }}</td>
+          {% if is_officer %}
+          <td class="text-end">
+            <form method="post" action="{% url 'schemes:review' app.pk %}" class="d-inline-flex align-items-center gap-1">
+              {% csrf_token %}
+              <select name="status" class="form-select form-select-sm" style="width: auto; min-height: 32px; padding: 0.2rem 1.7rem 0.2rem 0.5rem;">
+                {% for code, label in status_choices %}
+                  <option value="{{ code }}" {% if app.status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-sm btn-outline-primary" style="padding: 0.25rem 0.6rem;">
+                <i class="bi bi-check2"></i>
+              </button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="text-center py-4 text-muted" data-ta="விண்ணப்பங்கள் இன்னும் இல்லை.">No scheme applications submitted yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

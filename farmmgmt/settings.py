@@ -76,6 +76,10 @@ INSTALLED_APPS = [
     "apps.dashboard",
     "apps.reports",
     "apps.recommendation",
+    "apps.schemes",
+    "apps.soil",
+    "apps.operations",
+    "apps.marketplace",
 ]
 
 MIDDLEWARE = [

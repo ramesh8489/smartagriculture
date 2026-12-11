@@ -420,3 +420,71 @@ class AdminDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
             "recent_registered_farmers": recent_registered_farmers,
         })
         return ctx
+
+
+class SystemIntegrationsView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
+    """Admin diagnostics showing Live API vs Demo status without exposing secret values."""
+
+    template_name = "dashboard/integrations.html"
+
+    def test_func(self):
+        return self.request.user.is_staff
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        from django.conf import settings
+        from pathlib import Path
+
+        weather_live = bool(getattr(settings, "WEATHER_API_KEY", "").strip())
+        ai_live = bool(getattr(settings, "AI_ASSISTANT_API_KEY", "").strip())
+        smtp_live = "smtp" in getattr(settings, "EMAIL_BACKEND", "").lower() and bool(
+            getattr(settings, "EMAIL_HOST_USER", "").strip()
+        )
+        twilio_live = bool(
+            getattr(settings, "TWILIO_ACCOUNT_SID", "").strip()
+            and getattr(settings, "TWILIO_AUTH_TOKEN", "").strip()
+        )
+        model_path = Path(settings.BASE_DIR) / "apps" / "disease" / "ml_models" / "crop_disease_model.h5"
+        disease_ml_live = model_path.exists()
+        db_engine = settings.DATABASES["default"]["ENGINE"].split(".")[-1]
+
+        ctx["integrations"] = [
+            {
+                "name": "Live Weather Forecasts (OpenWeatherMap)",
+                "env_var": "WEATHER_API_KEY",
+                "is_live": weather_live,
+                "mode_label": "Live API Active" if weather_live else "Demo Simulation Mode",
+                "detail": "Fetches real-time temperature, humidity, rainfall, and weather alerts per farm coordinates.",
+            },
+            {
+                "name": "AI Farmer Assistant (LLM)",
+                "env_var": "AI_ASSISTANT_API_KEY",
+                "is_live": ai_live,
+                "mode_label": "Live LLM Active" if ai_live else "Built-in Agronomy Rules Mode",
+                "detail": "Answers crop, pest, and fertilizer Q&A in the Assistant module.",
+            },
+            {
+                "name": "AI Disease Leaf Scanner",
+                "env_var": "apps/disease/ml_models/crop_disease_model.h5",
+                "is_live": disease_ml_live,
+                "mode_label": "TensorFlow Model Loaded" if disease_ml_live else "Demo Heuristic Mode",
+                "detail": "Analyzes uploaded leaf images for blight, rust, and bacterial spot.",
+            },
+            {
+                "name": "Email Alerts (SMTP)",
+                "env_var": "EMAIL_BACKEND, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD",
+                "is_live": smtp_live,
+                "mode_label": "Live SMTP Delivery" if smtp_live else "Console Log Backend",
+                "detail": "Sends critical weather, scheme, and low-stock alerts by email.",
+            },
+            {
+                "name": "SMS Alerts (Twilio)",
+                "env_var": "TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER",
+                "is_live": twilio_live,
+                "mode_label": "Live SMS Configured" if twilio_live else "Not Configured (In-App Alerts Only)",
+                "detail": "Optional SMS notifications to farmer mobile numbers.",
+            },
+        ]
+        ctx["db_engine"] = db_engine
+        ctx["debug_mode"] = settings.DEBUG
+        return ctx

@@ -62,6 +62,15 @@ class DashboardAccessPermissionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "dashboard/admin_home.html")
 
+    def test_integrations_status_page_restricted_to_staff(self):
+        self.client.login(username="testfarmer", password="testpassword123")
+        self.assertEqual(self.client.get(reverse("dashboard:integrations")).status_code, 403)
+
+        self.client.login(username="adminuser", password="adminpassword123")
+        resp = self.client.get(reverse("dashboard:integrations"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "OpenWeatherMap")
+
 
 class DashboardMetricsAndCalculationsTests(TestCase):
     """Verifies all calculations, financial aggregates, pending tasks, and Chart.js series."""

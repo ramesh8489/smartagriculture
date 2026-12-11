@@ -198,4 +198,78 @@ class Command(BaseCommand):
                     p_count += 1
 
         self.stdout.write(self.style.SUCCESS(f"Seeded {p_count} historical mandi price observations."))
+
+        from apps.schemes.models import GovernmentScheme
+
+        schemes_data = [
+            {
+                "code": "PMKISAN",
+                "title": "PM-KISAN Samman Nidhi",
+                "category": "income_support",
+                "provider": "Government of India",
+                "benefit_summary": "₹6,000 per year direct income support in three ₹2,000 installments.",
+                "max_benefit_amount": Decimal("6000.00"),
+                "eligibility_criteria": "All cultivable landholding farmer families with Aadhaar-linked bank account.",
+                "required_documents": "Aadhaar Card, Land Patta/Chitta, Bank Passbook",
+                "official_url": "https://pmkisan.gov.in/",
+            },
+            {
+                "code": "PMFBY",
+                "title": "Pradhan Mantri Fasal Bima Yojana (Crop Insurance)",
+                "category": "insurance",
+                "provider": "Ministry of Agriculture & Farmers Welfare",
+                "benefit_summary": "Comprehensive crop loss coverage at 1.5%–2% farmer premium.",
+                "max_benefit_amount": Decimal("50000.00"),
+                "eligibility_criteria": "Farmers growing notified Kharif/Rabi crops in insured blocks.",
+                "required_documents": "Aadhaar, Sowing Certificate / Adangal, Bank Account",
+                "official_url": "https://pmfby.gov.in/",
+            },
+            {
+                "code": "PMKSY-MI",
+                "title": "PMKSY Micro-Irrigation (Drip & Sprinkler) Subsidy",
+                "category": "irrigation",
+                "provider": "Central & State Horticulture Dept",
+                "benefit_summary": "Up to 75%–100% subsidy for small & marginal farmers installing drip/sprinkler.",
+                "max_benefit_amount": Decimal("75000.00"),
+                "eligibility_criteria": "Farmers with valid land records and assured water source.",
+                "required_documents": "Patta/Chitta, Adangal, Aadhaar, Field Sketch",
+                "official_url": "https://pmksy.gov.in/",
+            },
+            {
+                "code": "KCC-AGRI",
+                "title": "Kisan Credit Card (KCC) Crop Loan",
+                "category": "credit",
+                "provider": "NABARD & Public Sector Banks",
+                "benefit_summary": "Short-term working capital crop loan at 4% effective interest on timely repayment.",
+                "max_benefit_amount": Decimal("300000.00"),
+                "eligibility_criteria": "Owner cultivators, tenant farmers, and SHG/JLG members.",
+                "required_documents": "KYC, Land Records / Lease Agreement, Passport Photo",
+                "official_url": "https://www.nabard.org/",
+            },
+            {
+                "code": "TN-KAVADP",
+                "title": "Kalaignar All Village Integrated Agri Development",
+                "category": "subsidy",
+                "provider": "Government of Tamil Nadu",
+                "benefit_summary": "Support for fallow land conversion, coconut saplings, farm ponds & solar pumps.",
+                "max_benefit_amount": Decimal("40000.00"),
+                "eligibility_criteria": "Farmers in selected Tamil Nadu village panchayats.",
+                "required_documents": "Uzhavar Attai / Patta, Aadhaar, Bank Passbook",
+                "official_url": "https://www.tnagrisnet.tn.gov.in/",
+            },
+            {
+                "code": "SHC-NPK",
+                "title": "Soil Health Card & Micronutrient Subsidy",
+                "category": "subsidy",
+                "provider": "Department of Agriculture",
+                "benefit_summary": "Free soil NPK lab testing plus subsidized zinc, boron & gypsum amendments.",
+                "max_benefit_amount": Decimal("5000.00"),
+                "eligibility_criteria": "All registered farmers with farm survey details.",
+                "required_documents": "Survey Number, Aadhaar",
+                "official_url": "https://soilhealth.dac.gov.in/",
+            },
+        ]
+        for s_data in schemes_data:
+            GovernmentScheme.objects.get_or_create(code=s_data["code"], defaults=s_data)
+        self.stdout.write(self.style.SUCCESS(f"Seeded {len(schemes_data)} government schemes."))
         self.stdout.write(self.style.SUCCESS("Demo data seeding complete."))

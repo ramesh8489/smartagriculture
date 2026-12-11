@@ -122,6 +122,54 @@
   </div>
 </div>
 
+<!-- Smart Tools & Portals Quick Strip -->
+<div class="row g-2 mb-4">
+  <div class="col-6 col-md-3">
+    <a href="{% url 'schemes:list' %}" class="card card-hover p-3 text-decoration-none h-100">
+      <div class="d-flex align-items-center gap-2">
+        <span class="activity-badge bg-success-subtle text-success"><i class="bi bi-bank"></i></span>
+        <div>
+          <div class="fw-bold text-dark small" data-ta="அரசு திட்டங்கள்">Govt Schemes</div>
+          <div class="text-muted" style="font-size: 0.75rem;" data-ta="PM-KISAN & மானியம்">PM-KISAN & Subsidies</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{% url 'soil:list' %}" class="card card-hover p-3 text-decoration-none h-100">
+      <div class="d-flex align-items-center gap-2">
+        <span class="activity-badge bg-info-subtle text-info"><i class="bi bi-moisture"></i></span>
+        <div>
+          <div class="fw-bold text-dark small" data-ta="மண் வளம் & NPK">Soil & NPK</div>
+          <div class="text-muted" style="font-size: 0.75rem;" data-ta="உர பரிந்துரை">pH & Urea/DAP Calc</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{% url 'operations:hub' %}" class="card card-hover p-3 text-decoration-none h-100">
+      <div class="d-flex align-items-center gap-2">
+        <span class="activity-badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-tools"></i></span>
+        <div>
+          <div class="fw-bold text-dark small" data-ta="தொழிலாளர்கள் & டிராக்டர்">Labor & Tractor</div>
+          <div class="text-muted" style="font-size: 0.75rem;" data-ta="கூலி & வாடகை">Wages & Machinery</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{% url 'marketplace:list' %}" class="card card-hover p-3 text-decoration-none h-100">
+      <div class="d-flex align-items-center gap-2">
+        <span class="activity-badge bg-primary-subtle text-primary"><i class="bi bi-shop"></i></span>
+        <div>
+          <div class="fw-bold text-dark small" data-ta="நேரடி அறுவடை சந்தை">Harvest Market</div>
+          <div class="text-muted" style="font-size: 0.75rem;" data-ta="நேரடி விற்பனை">Direct Buyer Orders</div>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+
 <!-- Chart.js Section -->
 <div class="row g-3 mb-4">
   <!-- Monthly Sales & Expenses Bar/Line Chart -->

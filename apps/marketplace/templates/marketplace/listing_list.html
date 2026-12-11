@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Harvest Marketplace & Direct Orders | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="dashboard-hero-banner d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">
+      <i class="bi bi-shop text-success me-2"></i><span data-ta="நேரடி அறுவடை சந்தை & ஆர்டர்கள்">Direct Harvest Marketplace</span>
+    </h3>
+    <p class="text-muted mb-0 small" data-ta="அறுவடை செய்த விளைபொருட்களை நேரடியாக விற்பனை செய்யவும் அல்லது வாங்கவும்.">
+      Publish harvest batches for direct sale and manage incoming buyer orders without middlemen.
+    </p>
+  </div>
+  <div>
+    <a href="{% url 'marketplace:sell' %}" class="btn btn-sm btn-success btn-quick-action">
+      <i class="bi bi-plus-circle"></i> <span data-ta="விளைபொருள் விற்பனைக்கு சேர்">Post Harvest for Sale</span>
+    </a>
+  </div>
+</div>
+
+<!-- Search -->
+<div class="card mb-4 shadow-sm">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-10">
+        <input type="search" name="q" value="{{ current_q }}" class="form-control" placeholder="Search crop, harvest title, or district/location...">
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary-green flex-grow-1" data-ta="தேடு">Search</button>
+        <a href="{% url 'marketplace:list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Open Listings -->
+<h5 class="fw-bold mb-3" data-ta="விற்பனைக்கு உள்ள அறுவடைகள்">Available Harvest Batches</h5>
+<div class="row g-3 mb-5">
+  {% for item in listings %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card card-hover h-100 shadow-sm">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="badge bg-success-subtle text-success">{{ item.crop.name }}</span>
+          <span class="badge bg-light text-dark border">{{ item.get_quality_grade_display }}</span>
+        </div>
+        <h5 class="fw-bold mb-1">{{ item.title }}</h5>
+        <div class="text-muted small mb-2">
+          <i class="bi bi-person me-1"></i>{{ item.farmer.username }} &bull; <i class="bi bi-geo-alt me-1"></i>{{ item.location }}
+        </div>
+        <div class="d-flex justify-content-between align-items-center py-2 px-3 rounded bg-light mb-3">
+          <div><div class="small text-muted">Available</div><strong>{{ item.available_quantity_kg|floatformat:0 }} kg</strong></div>
+          <div class="text-end"><div class="small text-muted">Rate</div><strong class="text-success fs-5">₹{{ item.price_per_kg }}/kg</strong></div>
+        </div>
+        {% if item.description %}
+          <p class="small text-muted flex-grow-1">{{ item.description|truncatechars:100 }}</p>
+        {% endif %}
+        <div class="pt-2 border-top mt-auto">
+          <a href="{% url 'marketplace:order' item.pk %}" class="btn btn-sm btn-primary-green w-100">
+            <i class="bi bi-bag-check"></i> <span data-ta="ஆர்டர் செய்">Place Direct Order</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="card p-5 text-center text-muted">
+      <i class="bi bi-shop fs-1 opacity-50 mb-2"></i>
+      <p class="mb-0" data-ta="தற்போது திறந்த அறுவடை பட்டியல் இல்லை.">No open harvest listings right now. Post the first batch!</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <!-- Incoming Orders -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="bi bi-inbox text-success me-2"></i><span data-ta="வந்த ஆர்டர்கள் (விற்பனையாளர்)">Incoming Buyer Orders (Your Listings)</span></h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Buyer</th><th>Batch</th><th>Qty & Offer</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for o in incoming_orders %}
+            <tr>
+              <td><div class="fw-semibold">{{ o.buyer_name }}</div><div class="small text-muted">{{ o.buyer_phone }}</div></td>
+              <td>{{ o.listing.title|truncatechars:25 }}</td>
+              <td>{{ o.quantity_kg }} kg<br><span class="small text-success fw-semibold">₹{{ o.offered_price_per_kg }}/kg</span></td>
+              <td><span class="badge bg-info-subtle text-info">{{ o.get_status_display }}</span></td>
+              <td class="text-end">
+                <form method="post" action="{% url 'marketplace:order_status' o.pk %}" class="d-inline-flex gap-1">
+                  {% csrf_token %}
+                  <select name="status" class="form-select form-select-sm" style="width: auto; min-height: 30px; padding: 0.2rem 1.6rem 0.2rem 0.45rem;">
+                    {% for code, label in status_choices %}
+                      <option value="{{ code }}" {% if o.status == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-sm btn-outline-primary" style="padding: 0.25rem 0.55rem;"><i class="bi bi-check2"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">No incoming orders yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Placed Orders -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="bi bi-bag text-primary me-2"></i><span data-ta="நீங்கள் செய்த ஆர்டர்கள்">Orders You Placed</span></h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Batch</th><th>Qty</th><th>Total Value</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for o in placed_orders %}
+            <tr>
+              <td><div class="fw-semibold">{{ o.listing.title }}</div><div class="small text-muted">Seller: {{ o.listing.farmer.username }}</div></td>
+              <td>{{ o.quantity_kg }} kg</td>
+              <td class="fw-semibold text-success">₹{{ o.total_value|floatformat:0 }}</td>
+              <td><span class="badge bg-secondary-subtle text-secondary">{{ o.get_status_display }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center py-4 text-muted">You have not placed any orders yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

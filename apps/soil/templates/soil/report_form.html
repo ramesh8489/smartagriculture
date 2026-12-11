@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}New Soil Report | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold" data-ta="மண் பரிசோதனை அறிக்கை & NPK கணக்கீடு">Log Soil Lab Report & Calculate NPK</h5>
+        <a href="{% url 'soil:list' %}" class="btn btn-sm btn-outline-secondary" data-ta="பின்செல்">Back</a>
+      </div>
+      <div class="card-body p-4">
+        <form method="post">
+          {% csrf_token %}
+          {% include "includes/_form_fields.html" %}
+          <button type="submit" class="btn btn-primary-green w-100 mt-2">
+            <i class="bi bi-calculator"></i> <span data-ta="உர பரிந்துரை கணக்கிடு">Generate NPK Prescription</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

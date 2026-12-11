@@ -1306,7 +1306,15 @@
     "Milk / Dairy Sale": "பால் விற்பனை",
     "Eggs / Hatchery Sale": "முட்டை விற்பனை",
     "Meat / Dressed Weight Sale": "இறைச்சி விற்பனை",
-    "Manure / Byproduct Sale": "உரம் விற்பனை"
+    "Manure / Byproduct Sale": "உரம் விற்பனை",
+    "Sub category": "உட்பிரிவு / வகை",
+    "Age months": "வயது (மாதம்)",
+    "-- Select Category --": "-- வகையைத் தேர்ந்தெடுக்கவும் --",
+    "-- Select Breed --": "-- இனத்தைத் தேர்ந்தெடுக்கவும் --",
+    "Other / Mixed": "மற்றவை / கலப்பு",
+    "Mixed / Local": "கலப்பு / உள்ளூர்",
+    "Mark Delivered": "பிறந்தது எனக் குறி",
+    "7-Day Yield & Cost Trend": "7-நாள் மகசூல் & செலவு போக்கு"
   };
 
   const TA_PREFIXES = [

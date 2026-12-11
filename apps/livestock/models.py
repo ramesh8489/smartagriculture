@@ -12,8 +12,31 @@ SPECIES_META = {
         "badge": "Dairy & Breeding",
         "default_yield": "milk_liters",
         "birth_label": "Calving",
+        "gestation_days": 280,
+        "benchmark_tip": "Gestation ~280 days • Target Fat 4.0%–5.0% • Dry off 60 days before calving",
         "housing_label": "Dairy Barn / Shed",
         "common_vaccines": "FMD, Brucellosis, HS, BQ",
+        "categories": [
+            ("Milking / Dairy Cow", "பால் கறவைப் பசு", "Active lactating cows producing daily A1/A2 milk"),
+            ("Dry / Pregnant Cow", "சினைப் பசு", "Gestating cows in pre-calving nutrition care"),
+            ("Heifer / Calf", "கன்று / கிடாரி", "Growing calves and replacement heifers"),
+            ("Native A2 Dairy", "நாட்டுப் பசு (A2)", "Indigenous breeds like Kangeyam, Gir, Sahiwal"),
+            ("Crossbred High-Yield", "கலப்பினப் பசு", "HF & Jersey crossbred commercial dairy cows"),
+            ("Breeding Bull / Ox", "காளை / எருது", "Stud bulls and draught farm oxen"),
+        ],
+        "breeds": [
+            "Kangeyam (Native TN)",
+            "Umblachery (Native TN)",
+            "Bargur (Native TN)",
+            "Pulikulam (Native TN)",
+            "Gir",
+            "Sahiwal",
+            "Red Sindhi",
+            "Tharparkar",
+            "Holstein Friesian (HF)",
+            "Jersey",
+            "HF / Jersey Crossbreed",
+        ],
     },
     "buffalo": {
         "label": "Buffalo",
@@ -23,8 +46,25 @@ SPECIES_META = {
         "badge": "High-Fat Dairy",
         "default_yield": "milk_liters",
         "birth_label": "Calving",
+        "gestation_days": 310,
+        "benchmark_tip": "Gestation ~310 days • High Fat 6.5%–8.0% • Needs wallowing / cooling mist in summer",
         "housing_label": "Buffalo Shed",
         "common_vaccines": "FMD, HS, Anthrax",
+        "categories": [
+            ("Milking Buffalo", "பால் எருமை", "High-fat dairy buffaloes in active lactation"),
+            ("Pregnant / Dry Buffalo", "சினை எருமை", "Gestating buffaloes needing mineral mixture"),
+            ("Heifer / Calf", "எருமைக் கன்று", "Young calves & replacement heifers"),
+            ("Breeding Bull", "எருமைக் காளை", "Breeding murrah / native bulls"),
+        ],
+        "breeds": [
+            "Murrah",
+            "Toda (Nilgiris Native)",
+            "Surti",
+            "Jaffarabadi",
+            "Mehsana",
+            "Banni",
+            "Graded Local Buffalo",
+        ],
     },
     "goat": {
         "label": "Goat",
@@ -34,8 +74,28 @@ SPECIES_META = {
         "badge": "Meat & Milk",
         "default_yield": "meat_live_weight_kg",
         "birth_label": "Kidding",
+        "gestation_days": 150,
+        "benchmark_tip": "Gestation ~150 days • Twin/triplet kidding common • Stall-fed elevated slatted shed ideal",
         "housing_label": "Goat Pen / Stall",
         "common_vaccines": "PPR, ET, FMD, Goat Pox",
+        "categories": [
+            ("Doe / Breeding Female", "பெட்டை ஆடு", "Adult breeding females for kidding & milk"),
+            ("Buck / Stud Male", "கிடா / பொலி ஆடு", "Selected breeding bucks"),
+            ("Growing Kids", "ஆட்டுக்குட்டிகள்", "Weaned kids 0–6 months growth tracking"),
+            ("Stall-Fed Fattening", "கொட்டில் வளர்ப்பு", "Intensive meat-weight gain batch"),
+            ("Dairy Goat", "பால் ஆடு", "High-milk goat lines (Jamunapari / Tellicherry)"),
+        ],
+        "breeds": [
+            "Tellicherry (Thalassery)",
+            "Kanni Adu (Native TN)",
+            "Kodi Adu (Native TN)",
+            "Salem Black (Native TN)",
+            "Boer",
+            "Jamunapari",
+            "Sirohi",
+            "Barbari",
+            "Osmanabadi",
+        ],
     },
     "sheep": {
         "label": "Sheep",
@@ -45,8 +105,25 @@ SPECIES_META = {
         "badge": "Meat & Wool",
         "default_yield": "meat_live_weight_kg",
         "birth_label": "Lambing",
+        "gestation_days": 148,
+        "benchmark_tip": "Gestation ~148 days • Regular deworming before & after monsoon improves weight gain",
         "housing_label": "Sheep Fold / Pen",
         "common_vaccines": "ET, PPR, Sheep Pox",
+        "categories": [
+            ("Ewe / Breeding Flock", "பெட்டை செம்மறி", "Breeding ewes for lambing"),
+            ("Ram / Stud Male", "கடா / பொலி செம்மறி", "Breeding rams"),
+            ("Lambs / Fattening", "செம்மறி குட்டிகள்", "Growing lambs for meat market"),
+            ("Wool & Grazing Flock", "கம்பளி & மேய்ச்சல்", "Open-grazing wool/meat flocks"),
+        ],
+        "breeds": [
+            "Mecheri (Native TN)",
+            "Vembur (Native TN)",
+            "Kilakarsal (Native TN)",
+            "Ramnad White (Native TN)",
+            "Madras Red (Native TN)",
+            "Nilgiri",
+            "Nellore",
+        ],
     },
     "hen": {
         "label": "Hen / Poultry",
@@ -56,8 +133,29 @@ SPECIES_META = {
         "badge": "Layers & Broilers",
         "default_yield": "eggs_count",
         "birth_label": "Hatching",
+        "gestation_days": 21,
+        "benchmark_tip": "Incubation 21 days • Layers need 16h light • Ranikhet (RD) F1/Lasota vaccination essential",
         "housing_label": "Poultry Coop / Shed",
         "common_vaccines": "Ranikhet (RD), IBD, Marek's, Fowl Pox",
+        "categories": [
+            ("Country Chicken / Nattu Kozhi", "நாட்டுக்கோழி", "Free-range / semi-intensive indigenous birds"),
+            ("Egg Layers", "முட்டைக் கோழி", "Commercial & backyard egg-laying flocks"),
+            ("Broiler / Meat", "கறிக்கோழி (பிராய்லர்)", "Fast-growing meat birds (35–45 day cycle)"),
+            ("Day-Old Chicks / Brooder", "கோழிக்குஞ்சுகள்", "Temperature-controlled brooder batch (0–4 wks)"),
+            ("Parent / Breeding Flock", "பெருங்கோழி / சேவல்", "Roosters & hens for fertile hatching eggs"),
+            ("Kadaknath / Specialty", "கருங்கோழி / சிறப்பு", "High-value specialty poultry breeds"),
+        ],
+        "breeds": [
+            "Aseel / Peruvidai (Nattu Kozhi)",
+            "Siruvidai (Nattu Kozhi)",
+            "Kadaknath (Black Meat)",
+            "Giriraja",
+            "Gramapriya",
+            "Vanaraja",
+            "Rhode Island Red (RIR)",
+            "White Leghorn (Layer)",
+            "Cobb / Ross Broiler",
+        ],
     },
     "pig": {
         "label": "Pig / Swine",
@@ -67,8 +165,24 @@ SPECIES_META = {
         "badge": "Swine & Breeding",
         "default_yield": "meat_live_weight_kg",
         "birth_label": "Farrowing",
+        "gestation_days": 114,
+        "benchmark_tip": "Gestation 114 days (3m 3w 3d) • Avg litter 8–12 piglets • Iron injection on Day 3 & 14",
         "housing_label": "Pigsty / Pen",
         "common_vaccines": "Classical Swine Fever (CSF), FMD",
+        "categories": [
+            ("Breeding Sow / Gilt", "பெட்டை பன்றி", "Farrowing & nursing mother sows"),
+            ("Boar / Stud Male", "ஆண் பன்றி", "Breeding boars"),
+            ("Piglets / Weaners", "பன்றிக் குட்டிகள்", "Creep-fed nursing & weaned piglets (0–8 wks)"),
+            ("Grower / Finisher", "வளர்ப்பு பன்றி", "Fattening pens targeting 80–100 kg live weight"),
+        ],
+        "breeds": [
+            "Large White Yorkshire",
+            "Landrace",
+            "Hampshire",
+            "Duroc",
+            "Ghungroo (Indigenous)",
+            "Tamworth Cross",
+        ],
     },
     "duck": {
         "label": "Duck / Other",
@@ -78,8 +192,24 @@ SPECIES_META = {
         "badge": "Eggs & Specialty",
         "default_yield": "eggs_count",
         "birth_label": "Hatching",
+        "gestation_days": 28,
+        "benchmark_tip": "Incubation 28 days (Muscovy 35d) • Paddy-field foraging cuts feed cost by 40%",
         "housing_label": "Duck Pond / Pen",
         "common_vaccines": "Duck Plague, Duck Cholera",
+        "categories": [
+            ("Layer Ducks", "முட்டை வாத்து", "High-laying Khaki Campbell / Runner flocks"),
+            ("Meat Ducks", "கறி வாத்து", "Fast-growing Pekin / Muscovy batches"),
+            ("Ducklings", "வாத்துக் குஞ்சுகள்", "Brooder ducklings (0–4 weeks)"),
+            ("Paddy-Field Free-Range", "வயல்வெளி மேய்ச்சல்", "Pest & weed control foraging flocks"),
+        ],
+        "breeds": [
+            "Khaki Campbell",
+            "Indian Runner",
+            "Muscovy",
+            "White Pekin",
+            "Vigova Super M",
+            "Local Desi Duck",
+        ],
     },
 }
 
@@ -104,6 +234,7 @@ class LivestockGroup(models.Model):
     farm = models.ForeignKey(Farm, on_delete=models.SET_NULL, null=True, blank=True, related_name="livestock_groups")
     name = models.CharField(max_length=150, help_text="e.g. HF Dairy Shed A, Pigsty Pen 1, Layer Coop 2")
     animal_type = models.CharField(max_length=30, choices=ANIMAL_TYPE_CHOICES, default="cow")
+    sub_category = models.CharField(max_length=100, blank=True, help_text="e.g. Milking Cow, Egg Layers, Broiler, Piglets")
     breed = models.CharField(max_length=100, blank=True, help_text="e.g. Kangeyam, Tellicherry, Aseel, Large White Yorkshire")
     count = models.PositiveIntegerField(default=1)
     shed_location = models.CharField(max_length=120, blank=True, help_text="Barn, Pen, or Coop label")
@@ -147,9 +278,12 @@ class AnimalRecord(models.Model):
     group = models.ForeignKey(LivestockGroup, on_delete=models.CASCADE, related_name="animals")
     tag_id = models.CharField(max_length=60, help_text="Ear tag, ring ID, or batch code (e.g. COW-001)")
     nickname = models.CharField(max_length=100, blank=True)
+    sub_category = models.CharField(max_length=100, blank=True)
+    breed = models.CharField(max_length=100, blank=True)
     gender = models.CharField(max_length=20, choices=GENDER_CHOICES, default="female")
     purpose = models.CharField(max_length=20, choices=PURPOSE_CHOICES, default="dairy")
     date_of_birth = models.DateField(null=True, blank=True)
+    age_months = models.PositiveIntegerField(null=True, blank=True)
     weight_kg = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     purchase_price = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")

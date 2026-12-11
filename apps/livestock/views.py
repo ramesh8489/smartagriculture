@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -37,7 +37,7 @@ def _species_redirect_url(species_slug):
 
 
 class _SpeciesFormMixin:
-    """Passes farmer and optional ?species=<slug> to forms and redirects back to that species workspace."""
+    """Passes farmer and optional ?species=&sub_category=&breed= to forms and redirects back cleanly."""
 
     def get_species_slug(self):
         species = (self.request.GET.get("species") or self.request.POST.get("species") or "").strip()
@@ -49,6 +49,13 @@ class _SpeciesFormMixin:
         species = self.get_species_slug()
         if species:
             kwargs["species"] = species
+        sub_cat = (self.request.GET.get("sub_category") or "").strip()
+        breed = (self.request.GET.get("breed") or "").strip()
+        if self.__class__.__name__ in ("LivestockGroupCreateView", "AnimalRecordCreateView", "AnimalRecordUpdateView"):
+            if sub_cat:
+                kwargs["sub_category"] = sub_cat
+            if breed:
+                kwargs["breed"] = breed
         return kwargs
 
     def get_context_data(self, **kwargs):
@@ -56,6 +63,13 @@ class _SpeciesFormMixin:
         species = self.get_species_slug()
         ctx["species_slug"] = species
         ctx["species_meta"] = SPECIES_META.get(species)
+        ctx["species_catalog"] = {
+            k: {
+                "categories": [[c[0], f"{c[0]} ({c[1]})"] for c in v.get("categories", [])],
+                "breeds": v.get("breeds", []),
+            }
+            for k, v in SPECIES_META.items()
+        }
         ctx["back_url"] = _species_redirect_url(species)
         return ctx
 
@@ -123,6 +137,12 @@ class LivestockHubView(LoginRequiredMixin, FarmerOwnershipMixin, TemplateView):
 
         ctx.update({
             "species_cards": species_cards,
+            "species_chart": {
+                "labels": [c["meta"]["label"] for c in species_cards],
+                "counts": [int(c["total_count"]) for c in species_cards],
+                "revenues": [float(c["revenue"]) for c in species_cards],
+                "has_data": any(c["total_count"] > 0 or c["revenue"] > 0 for c in species_cards),
+            },
             "groups": groups,
             "yield_logs": yield_logs[:12],
             "vaccinations": vaccinations[:12],
@@ -156,9 +176,14 @@ class SpeciesWorkspaceView(LoginRequiredMixin, FarmerOwnershipMixin, TemplateVie
         ctx = super().get_context_data(**kwargs)
         sp = self.species
         meta = SPECIES_META[sp]
+        selected_category = self.request.GET.get("category", "").strip()
 
-        groups = self.filter_by_owner(LivestockGroup.objects.filter(animal_type=sp).select_related("farm"))
-        animals = self.filter_by_owner(AnimalRecord.objects.filter(group__animal_type=sp).select_related("group"))
+        all_groups = self.filter_by_owner(LivestockGroup.objects.filter(animal_type=sp).select_related("farm"))
+        all_animals = self.filter_by_owner(AnimalRecord.objects.filter(group__animal_type=sp).select_related("group"))
+
+        groups = all_groups.filter(sub_category=selected_category) if selected_category else all_groups
+        animals = all_animals.filter(sub_category=selected_category) if selected_category else all_animals
+
         yield_logs = self.filter_by_owner(DailyYieldLog.objects.filter(group__animal_type=sp).select_related("group", "animal"))
         breeding_logs = self.filter_by_owner(BreedingRecord.objects.filter(group__animal_type=sp).select_related("group", "animal"))
         vaccinations = self.filter_by_owner(VaccinationSchedule.objects.filter(group__animal_type=sp).select_related("group", "animal"))
@@ -171,10 +196,46 @@ class SpeciesWorkspaceView(LoginRequiredMixin, FarmerOwnershipMixin, TemplateVie
         feed_cost = yield_logs.aggregate(total=Sum("feed_cost"))["total"] or Decimal("0")
         vet_cost = vaccinations.aggregate(total=Sum("cost"))["total"] or Decimal("0")
 
+        # Sub-category cards (e.g. Country Chicken, Layer, Broiler, Chicks inside Hen; Milking, Dry, Calf inside Cow)
+        category_cards = []
+        for c_en, c_ta, c_desc in meta.get("categories", []):
+            cat_groups = all_groups.filter(sub_category=c_en)
+            cat_headcount = cat_groups.aggregate(total=Sum("count"))["total"] or 0
+            cat_tags = all_animals.filter(sub_category=c_en).count()
+            category_cards.append({
+                "name": c_en,
+                "tamil": c_ta,
+                "desc": c_desc,
+                "shed_count": cat_groups.count(),
+                "headcount": cat_headcount,
+                "tagged_count": cat_tags,
+            })
+
+        # 7-day trend chart data
+        today = date.today()
+        trend_labels, trend_yields, trend_costs, trend_revs = [], [], [], []
+        for offset in range(6, -1, -1):
+            d = today - timedelta(days=offset)
+            day_qs = yield_logs.filter(log_date=d)
+            trend_labels.append(d.strftime("%b %d"))
+            trend_yields.append(float(day_qs.aggregate(total=Sum("quantity"))["total"] or 0))
+            trend_costs.append(float(day_qs.aggregate(total=Sum("feed_cost"))["total"] or 0))
+            trend_revs.append(float(day_qs.aggregate(total=Sum("revenue_amount"))["total"] or 0))
+
         ctx.update({
             "species_slug": sp,
             "meta": meta,
             "all_species": SPECIES_META,
+            "selected_category": selected_category,
+            "category_cards": category_cards,
+            "breed_list": meta.get("breeds", []),
+            "trend_chart": {
+                "labels": trend_labels,
+                "yields": trend_yields,
+                "costs": trend_costs,
+                "revenues": trend_revs,
+                "has_data": any(v > 0 for v in trend_yields + trend_costs + trend_revs),
+            },
             "groups": groups,
             "animals": animals,
             "yield_logs": yield_logs[:25],
@@ -187,8 +248,9 @@ class SpeciesWorkspaceView(LoginRequiredMixin, FarmerOwnershipMixin, TemplateVie
             "total_yield_qty": total_yield_qty,
             "total_revenue": yield_rev + sales_rev,
             "total_costs": feed_cost + vet_cost,
+            "net_profit": (yield_rev + sales_rev) - (feed_cost + vet_cost),
             "pending_vaccines": vaccinations.filter(is_completed=False).count(),
-            "today": date.today(),
+            "today": today,
         })
         return ctx
 

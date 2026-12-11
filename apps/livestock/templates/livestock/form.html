@@ -23,4 +23,64 @@
     </div>
   </div>
 </div>
+
+{{ species_catalog|json_script:"livestock-species-catalog" }}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const catNode = document.getElementById("livestock-species-catalog");
+  const typeSelect = document.getElementById("id_animal_type");
+  const subSelect = document.getElementById("id_sub_category");
+  const breedSelect = document.getElementById("id_breed");
+  if (!catNode || !subSelect || !breedSelect) return;
+
+  const catalog = JSON.parse(catNode.textContent);
+
+  function syncOptions(sp) {
+    const entry = catalog[sp];
+    if (!entry) return;
+    const prevSub = subSelect.value;
+    const prevBreed = breedSelect.value;
+
+    subSelect.innerHTML = '<option value="">-- Select Category --</option>';
+    entry.categories.forEach(function (pair) {
+      const opt = document.createElement("option");
+      opt.value = pair[0];
+      opt.textContent = pair[1];
+      if (pair[0] === prevSub) opt.selected = true;
+      subSelect.appendChild(opt);
+    });
+    const otherCat = document.createElement("option");
+    otherCat.value = "Other";
+    otherCat.textContent = "Other / Mixed";
+    if (prevSub === "Other") otherCat.selected = true;
+    subSelect.appendChild(otherCat);
+
+    breedSelect.innerHTML = '<option value="">-- Select Breed --</option>';
+    entry.breeds.forEach(function (b) {
+      const opt = document.createElement("option");
+      opt.value = b;
+      opt.textContent = b;
+      if (b === prevBreed) opt.selected = true;
+      breedSelect.appendChild(opt);
+    });
+    const otherBreed = document.createElement("option");
+    otherBreed.value = "Mixed / Local";
+    otherBreed.textContent = "Mixed / Local";
+    if (prevBreed === "Mixed / Local") otherBreed.selected = true;
+    breedSelect.appendChild(otherBreed);
+  }
+
+  if (typeSelect) {
+    syncOptions(typeSelect.value);
+    typeSelect.addEventListener("change", function () {
+      syncOptions(this.value);
+    });
+  } else {
+    const hiddenSp = document.querySelector('input[name="species"]');
+    if (hiddenSp && hiddenSp.value) {
+      syncOptions(hiddenSp.value);
+    }
+  }
+});
+</script>
 {% endblock %}

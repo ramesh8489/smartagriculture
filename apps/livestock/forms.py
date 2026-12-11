@@ -21,10 +21,13 @@ def _style(form):
 
 
 class LivestockGroupForm(forms.ModelForm):
+    sub_category = forms.ChoiceField(required=False, choices=[])
+    breed = forms.ChoiceField(required=False, choices=[])
+
     class Meta:
         model = LivestockGroup
         fields = [
-            "farm", "animal_type", "name", "breed", "count",
+            "farm", "animal_type", "sub_category", "breed", "name", "count",
             "shed_location", "housing_capacity", "acquired_date", "health_status", "notes",
         ]
         widgets = {
@@ -32,31 +35,84 @@ class LivestockGroupForm(forms.ModelForm):
             "notes": forms.Textarea(attrs={"rows": 2}),
         }
 
-    def __init__(self, *args, farmer=None, species=None, **kwargs):
+    def __init__(self, *args, farmer=None, species=None, sub_category=None, breed=None, **kwargs):
         super().__init__(*args, **kwargs)
+        active_sp = (
+            (self.data.get("animal_type") if self.data else None)
+            or species
+            or (self.instance.animal_type if self.instance.pk else None)
+            or "cow"
+        )
+        cat_choices = [("", "-- Select Category --")]
+        breed_choices = [("", "-- Select Breed --")]
+        # Include all species choices in form validation while ordering active species first
+        if active_sp in SPECIES_META:
+            for c_en, c_ta, _ in SPECIES_META[active_sp].get("categories", []):
+                cat_choices.append((c_en, f"{c_en} ({c_ta})"))
+            for b in SPECIES_META[active_sp].get("breeds", []):
+                breed_choices.append((b, b))
+        for sp_key, sp_meta in SPECIES_META.items():
+            if sp_key == active_sp:
+                continue
+            for c_en, c_ta, _ in sp_meta.get("categories", []):
+                if (c_en, f"{c_en} ({c_ta})") not in cat_choices:
+                    cat_choices.append((c_en, f"{c_en} ({c_ta})"))
+            for b in sp_meta.get("breeds", []):
+                if (b, b) not in breed_choices:
+                    breed_choices.append((b, b))
+        cat_choices.append(("Other", "Other / Mixed"))
+        breed_choices.append(("Mixed / Local", "Mixed / Local"))
+
+        self.fields["sub_category"].choices = cat_choices
+        self.fields["breed"].choices = breed_choices
         _style(self)
+
         if farmer is not None:
             self.fields["farm"].queryset = Farm.objects.filter(farmer=farmer)
         self.fields["farm"].required = False
         if species in SPECIES_META and not self.instance.pk:
             self.initial.setdefault("animal_type", species)
+        if sub_category and not self.instance.pk:
+            self.initial.setdefault("sub_category", sub_category)
+        if breed and not self.instance.pk:
+            self.initial.setdefault("breed", breed)
 
 
 class AnimalRecordForm(forms.ModelForm):
+    sub_category = forms.ChoiceField(required=False, choices=[])
+    breed = forms.ChoiceField(required=False, choices=[])
+
     class Meta:
         model = AnimalRecord
         fields = [
-            "group", "tag_id", "nickname", "gender", "purpose",
-            "date_of_birth", "weight_kg", "purchase_price", "status", "notes",
+            "group", "tag_id", "nickname", "sub_category", "breed",
+            "gender", "purpose", "date_of_birth", "age_months",
+            "weight_kg", "purchase_price", "status", "notes",
         ]
         widgets = {
             "date_of_birth": forms.DateInput(attrs={"type": "date"}),
             "notes": forms.Textarea(attrs={"rows": 2}),
         }
 
-    def __init__(self, *args, farmer=None, species=None, **kwargs):
+    def __init__(self, *args, farmer=None, species=None, sub_category=None, breed=None, **kwargs):
         super().__init__(*args, **kwargs)
+        active_sp = species or (self.instance.group.animal_type if self.instance.pk and self.instance.group_id else "cow")
+        cat_choices = [("", "-- Select Category --")]
+        breed_choices = [("", "-- Select Breed --")]
+        for sp_key in ([active_sp] if active_sp in SPECIES_META else []) + [k for k in SPECIES_META if k != active_sp]:
+            sp_meta = SPECIES_META[sp_key]
+            for c_en, c_ta, _ in sp_meta.get("categories", []):
+                if (c_en, f"{c_en} ({c_ta})") not in cat_choices:
+                    cat_choices.append((c_en, f"{c_en} ({c_ta})"))
+            for b in sp_meta.get("breeds", []):
+                if (b, b) not in breed_choices:
+                    breed_choices.append((b, b))
+        cat_choices.append(("Other", "Other / Mixed"))
+        breed_choices.append(("Mixed / Local", "Mixed / Local"))
+        self.fields["sub_category"].choices = cat_choices
+        self.fields["breed"].choices = breed_choices
         _style(self)
+
         if farmer is not None:
             qs = LivestockGroup.objects.filter(farmer=farmer)
             if species in SPECIES_META:
@@ -66,6 +122,10 @@ class AnimalRecordForm(forms.ModelForm):
             self.initial.setdefault("purpose", "layers")
         elif species in ("goat", "sheep", "pig") and not self.instance.pk:
             self.initial.setdefault("purpose", "meat")
+        if sub_category and not self.instance.pk:
+            self.initial.setdefault("sub_category", sub_category)
+        if breed and not self.instance.pk:
+            self.initial.setdefault("breed", breed)
 
 
 class DailyYieldLogForm(forms.ModelForm):

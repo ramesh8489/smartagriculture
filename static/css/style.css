@@ -954,3 +954,25 @@ div.text-danger,
   flex-shrink: 0;
   font-size: 1rem;
 }
+
+.nav-pills .nav-link {
+  color: var(--color-text-primary);
+  background-color: #FFFFFF;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: 0.84rem;
+  padding: 0.45rem 0.95rem;
+}
+
+.nav-pills .nav-link:hover {
+  background-color: var(--color-accent-soft);
+  color: var(--color-primary);
+  border-color: var(--color-secondary);
+}
+
+.nav-pills .nav-link.active {
+  background-color: var(--color-primary) !important;
+  color: #FFFFFF !important;
+  border-color: var(--color-primary) !important;
+  box-shadow: var(--shadow-xs);
+}

@@ -1,13 +1,13 @@
 // FarmMgmt Progressive Web App Service Worker
-const CACHE_NAME = 'farmmgmt-v1.8';
+const CACHE_NAME = 'farmmgmt-v1.9';
 const OFFLINE_URL = '/offline/';
 
 const PRECACHE_ASSETS = [
   '/',
   OFFLINE_URL,
   '/static/manifest.json',
-  '/static/css/style.css?v=20261211g',
-  '/static/js/i18n.js?v=20261211g',
+  '/static/css/style.css?v=20261211h',
+  '/static/js/i18n.js?v=20261211h',
   '/static/icons/pwa/icon-192.png',
   '/static/icons/pwa/icon-512.png',
   'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css',

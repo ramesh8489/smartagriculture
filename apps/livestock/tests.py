@@ -39,8 +39,9 @@ class AdvancedLivestockTests(TestCase):
             {
                 "farm": self.farm.pk,
                 "animal_type": "cow",
+                "sub_category": "Native A2 Dairy",
+                "breed": "Kangeyam (Native TN)",
                 "name": "Kangeyam Dairy Shed",
-                "breed": "Kangeyam",
                 "count": 4,
                 "shed_location": "Barn A",
                 "health_status": "healthy",
@@ -48,6 +49,31 @@ class AdvancedLivestockTests(TestCase):
             },
         )
         cow_group = LivestockGroup.objects.get(farmer=self.farmer, animal_type="cow")
+        self.assertEqual(cow_group.sub_category, "Native A2 Dairy")
+
+        # Category filter inside Cow workspace
+        filtered_resp = self.c.get(
+            reverse("livestock:species", kwargs={"species": "cow"}),
+            {"category": "Native A2 Dairy"},
+        )
+        self.assertContains(filtered_resp, "Kangeyam Dairy Shed")
+
+        # Hen categories (Country Chicken, Egg Layers, Broiler)
+        self.c.post(
+            reverse("livestock:group_add") + "?species=hen",
+            {
+                "animal_type": "hen",
+                "sub_category": "Country Chicken / Nattu Kozhi",
+                "breed": "Aseel / Peruvidai (Nattu Kozhi)",
+                "name": "Nattu Kozhi Shed 1",
+                "count": 40,
+                "health_status": "healthy",
+                "species": "hen",
+            },
+        )
+        hen_resp = self.c.get(reverse("livestock:species", kwargs={"species": "hen"}))
+        self.assertContains(hen_resp, "Nattu Kozhi Shed 1")
+        self.assertContains(hen_resp, "Kadaknath / Specialty")
 
         self.c.post(
             reverse("livestock:animal_add") + "?species=cow",
@@ -121,8 +147,9 @@ class AdvancedLivestockTests(TestCase):
             reverse("livestock:group_add") + "?species=goat",
             {
                 "animal_type": "goat",
+                "sub_category": "Doe / Breeding Female",
                 "name": "Tellicherry Goat Pen",
-                "breed": "Tellicherry",
+                "breed": "Tellicherry (Thalassery)",
                 "count": 10,
                 "health_status": "healthy",
                 "species": "goat",
@@ -157,7 +184,7 @@ class AdvancedLivestockTests(TestCase):
 
         # Verify totals on Hub & Goat workspace
         hub_resp = self.c.get(reverse("livestock:hub"))
-        self.assertEqual(hub_resp.context["total_animals"], 20)
+        self.assertEqual(hub_resp.context["total_animals"], 60)
         self.assertEqual(hub_resp.context["milk_liters"], Decimal("20.00"))
         self.assertEqual(hub_resp.context["total_revenue"], Decimal("19000.00"))
         self.assertEqual(hub_resp.context["total_costs"], Decimal("650.00"))

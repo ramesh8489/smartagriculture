@@ -275,3 +275,12 @@ class WeatherViewIntegrationTests(TestCase):
 
         alert.refresh_from_db()
         self.assertTrue(alert.is_read)
+
+    def test_direct_gps_geocoding_lookup(self):
+        """Direct 'lat, lon' coordinates resolve without external geocoding API calls."""
+        from apps.weather.services import geocode_location
+
+        label, lat, lon = geocode_location("11.0168, 76.9558", state="Tamil Nadu")
+        self.assertIn("GPS", label)
+        self.assertEqual(lat, Decimal("11.016800"))
+        self.assertEqual(lon, Decimal("76.955800"))

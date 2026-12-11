@@ -5,6 +5,7 @@ from django.shortcuts import redirect, get_object_or_404
 from django.urls import reverse
 from django.views.generic import ListView, View
 
+from apps.farmers.constants import INDIA_STATES_DISTRICTS, STATE_CHOICES
 from apps.farmers.models import Farm
 from .models import WeatherRecord, WeatherAlert, WeatherForecast
 from .services import (
@@ -16,7 +17,7 @@ from .services import (
 
 
 class WeatherListView(LoginRequiredMixin, ListView):
-    """Farm-by-farm weather overview + live district lookup, 5-day forecast, and irrigation advisory."""
+    """Farm-by-farm weather overview + live district/village lookup, 5-day forecast, and irrigation advisory."""
 
     model = WeatherRecord
     template_name = "weather/weather_list.html"
@@ -31,11 +32,19 @@ class WeatherListView(LoginRequiredMixin, ListView):
         farmer = self.request.user
         farms = Farm.objects.filter(farmer=farmer)
 
-        # Quick district lookup (defaults to farmer's district or Chennai)
-        city_query = self.request.GET.get("city", "").strip()
-        lookup_city = city_query or (farmer.district or "Chennai")
-        lookup_state = farmer.state or "Tamil Nadu"
-        quick_weather, quick_error = fetch_place_weather_snapshot(lookup_city, state=lookup_state)
+        # Location lookup supports State + District dropdown AND optional Village/Town/Pincode/GPS
+        selected_state = self.request.GET.get("state", "").strip() or (farmer.state or "Tamil Nadu")
+        if selected_state not in INDIA_STATES_DISTRICTS:
+            selected_state = "Tamil Nadu"
+        selected_district = self.request.GET.get("district", "").strip() or (farmer.district or "Chennai")
+        place_query = self.request.GET.get("city", "").strip()
+
+        lookup_target = place_query or selected_district
+        quick_weather, quick_error = fetch_place_weather_snapshot(
+            lookup_target,
+            state=selected_state,
+            fallback_district=selected_district,
+        )
 
         farm_weather_data = []
         for farm in farms:
@@ -65,7 +74,12 @@ class WeatherListView(LoginRequiredMixin, ListView):
         ctx["farms"] = farms
         ctx["quick_weather"] = quick_weather
         ctx["quick_error"] = quick_error
-        ctx["city_query"] = city_query or lookup_city
+        ctx["city_query"] = place_query
+        ctx["selected_state"] = selected_state
+        ctx["selected_district"] = selected_district
+        ctx["state_choices"] = [s[0] for s in STATE_CHOICES if s[0]]
+        ctx["district_choices"] = INDIA_STATES_DISTRICTS.get(selected_state, [])
+        ctx["states_districts_map"] = INDIA_STATES_DISTRICTS
         ctx["alerts"] = WeatherAlert.objects.filter(farm__farmer=farmer, is_read=False).order_by("-issued_at")
         return ctx
 

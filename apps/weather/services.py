@@ -91,11 +91,26 @@ def _map_wmo_code(code):
 
 def geocode_location(place_name, state="", timeout=8):
     """
-    Resolves an Indian town/district name into (resolved_label, lat, lon) using Open-Meteo Geocoding.
+    Resolves an Indian village/town/district/pincode or 'lat, lon' into
+    (resolved_label, lat, lon) using Open-Meteo Geocoding.
     Prefers country_code='IN' and matching state (`admin1`) to avoid ambiguous foreign city names.
     """
     query = (place_name or "").strip()
     state_clean = (state or "").strip()
+
+    # Support direct "lat, lon" input
+    if "," in query:
+        parts = [p.strip() for p in query.split(",")]
+        if len(parts) == 2:
+            try:
+                lat_v = float(parts[0])
+                lon_v = float(parts[1])
+                if -90 <= lat_v <= 90 and -180 <= lon_v <= 180:
+                    lat = Decimal(str(round(lat_v, 6)))
+                    lon = Decimal(str(round(lon_v, 6)))
+                    return f"GPS ({lat}, {lon})", lat, lon
+            except ValueError:
+                pass
 
     if not query and state_clean:
         cap = STATE_CAPITAL_FALLBACKS.get(state_clean.lower())
@@ -222,15 +237,17 @@ def fetch_live_weather_by_coords(lat, lon, timeout=8):
     return current_parsed, daily_parsed, data
 
 
-def fetch_place_weather_snapshot(place_name, state="Tamil Nadu"):
+def fetch_place_weather_snapshot(place_name, state="Tamil Nadu", fallback_district=""):
     """
-    Fetches cached live weather snapshot (current + 5-day forecast) for any district/city name.
-    Used by the Quick District Weather Lookup on /weather/.
+    Fetches cached live weather snapshot (current + 5-day forecast) for a village/town/pincode/district/GPS.
+    Used by the Quick Location Weather Lookup on /weather/.
     """
     _, _, timeout, cache_ttl = _get_api_config()
     label, lat, lon = geocode_location(place_name, state=state, timeout=timeout)
+    if (lat is None or lon is None) and fallback_district and fallback_district != place_name:
+        label, lat, lon = geocode_location(fallback_district, state=state, timeout=timeout)
     if lat is None or lon is None:
-        return None, f"Could not locate '{place_name}'."
+        return None, f"Could not locate '{place_name or fallback_district}'."
 
     cache_key = f"weather_place_{lat}_{lon}"
     cached = cache.get(cache_key)

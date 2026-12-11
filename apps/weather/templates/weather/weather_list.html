@@ -16,18 +16,43 @@
   </div>
 </div>
 
-<!-- Quick Live District / City Weather Lookup (Real-Time Open-Meteo) -->
+<!-- Quick Live District / Village / Pincode Weather Lookup (Real-Time Open-Meteo) -->
 <div class="card shadow-sm mb-4">
-  <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
-    <div>
-      <h6 class="fw-bold mb-0">
-        <i class="bi bi-broadcast text-success me-2"></i><span data-ta="நேரலை மாவட்ட வானிலை">Live District Weather Telemetry</span>
-      </h6>
-      <small class="text-muted">Real-time current conditions &amp; 5-day forecast for any town or district</small>
+  <div class="card-header bg-white py-3">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+      <div>
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-broadcast text-success me-2"></i><span data-ta="நேரலை மாவட்ட / ஊர் வானிலை">Live District &amp; Village Weather Telemetry</span>
+        </h6>
+        <small class="text-muted">Check real-time weather by District dropdown, or enter any Village / Town / Pincode / GPS (lat, lon)</small>
+      </div>
     </div>
-    <form method="get" class="d-flex gap-2">
-      <input type="search" name="city" value="{{ city_query }}" class="form-control form-control-sm" style="min-height: 34px; width: 220px;" placeholder="Enter district (e.g. Coimbatore)">
-      <button type="submit" class="btn btn-sm btn-success" data-ta="பார்">Check Live</button>
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-6 col-md-3">
+        <label class="form-label small mb-1" data-ta="மாநிலம்">State</label>
+        <select name="state" id="weatherStateSelect" class="form-select form-select-sm" style="min-height: 36px;">
+          {% for st in state_choices %}
+            <option value="{{ st }}" {% if selected_state == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small mb-1" data-ta="மாவட்டம்">District</label>
+        <select name="district" id="weatherDistrictSelect" class="form-select form-select-sm" style="min-height: 36px;">
+          {% for dist in district_choices %}
+            <option value="{{ dist }}" {% if selected_district == dist %}selected{% endif %}>{{ dist }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-8 col-md-4">
+        <label class="form-label small mb-1" data-ta="ஊர் / பின்கோடு (விருப்பம்)">Village / Town / Pincode (Optional)</label>
+        <input type="search" name="city" value="{{ city_query }}" class="form-control form-control-sm" style="min-height: 36px;" placeholder="e.g. Pollachi, Kumbakonam, 641001 or 11.01,76.95">
+      </div>
+      <div class="col-4 col-md-2">
+        <button type="submit" class="btn btn-sm btn-success w-100" style="min-height: 36px;" data-ta="பார்">
+          <i class="bi bi-search me-1"></i>Check Live
+        </button>
+      </div>
     </form>
   </div>
   <div class="card-body">
@@ -287,4 +312,26 @@
   </ul>
 </nav>
 {% endif %}
+
+{{ states_districts_map|json_script:"weather-states-districts" }}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const mapNode = document.getElementById("weather-states-districts");
+  const stateSelect = document.getElementById("weatherStateSelect");
+  const districtSelect = document.getElementById("weatherDistrictSelect");
+  if (!mapNode || !stateSelect || !districtSelect) return;
+
+  const statesMap = JSON.parse(mapNode.textContent);
+  stateSelect.addEventListener("change", function () {
+    const districts = statesMap[this.value] || [];
+    districtSelect.innerHTML = "";
+    districts.forEach(function (d) {
+      const opt = document.createElement("option");
+      opt.value = d;
+      opt.textContent = d;
+      districtSelect.appendChild(opt);
+    });
+  });
+});
+</script>
 {% endblock %}

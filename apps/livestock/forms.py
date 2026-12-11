@@ -120,6 +120,8 @@ class AnimalRecordForm(forms.ModelForm):
             self.fields["group"].queryset = qs
         if species in ("hen", "duck") and not self.instance.pk:
             self.initial.setdefault("purpose", "layers")
+        elif species == "fish" and not self.instance.pk:
+            self.initial.setdefault("purpose", "aquaculture")
         elif species in ("goat", "sheep", "pig") and not self.instance.pk:
             self.initial.setdefault("purpose", "meat")
         if sub_category and not self.instance.pk:
@@ -252,6 +254,9 @@ class LivestockSaleForm(forms.ModelForm):
         elif species in ("hen", "duck") and not self.instance.pk:
             self.initial.setdefault("sale_category", "eggs")
             self.initial.setdefault("unit_label", "trays / birds")
+        elif species == "fish" and not self.instance.pk:
+            self.initial.setdefault("sale_category", "fish")
+            self.initial.setdefault("unit_label", "kg / fingerlings")
         elif species in ("goat", "sheep", "pig") and not self.instance.pk:
             self.initial.setdefault("sale_category", "live_animal")
             self.initial.setdefault("unit_label", "heads / kg")

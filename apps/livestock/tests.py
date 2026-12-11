@@ -185,9 +185,26 @@ class AdvancedLivestockTests(TestCase):
             },
         )
 
+        # 5. Fish / Aquaculture pond & harvest check
+        self.c.post(
+            reverse("livestock:group_add") + "?species=fish",
+            {
+                "animal_type": "fish",
+                "sub_category": "Freshwater Carp Culture",
+                "breed": "Rohu",
+                "name": "Carp Pond 1",
+                "count": 500,
+                "health_status": "healthy",
+                "species": "fish",
+            },
+        )
+        fish_resp = self.c.get(reverse("livestock:species", kwargs={"species": "fish"}))
+        self.assertContains(fish_resp, "Carp Pond 1")
+        self.assertContains(fish_resp, "Biofloc / Tank Farming")
+
         # Verify totals on Hub & Goat workspace
         hub_resp = self.c.get(reverse("livestock:hub"))
-        self.assertEqual(hub_resp.context["total_animals"], 60)
+        self.assertEqual(hub_resp.context["total_animals"], 560)
         self.assertEqual(hub_resp.context["milk_liters"], Decimal("20.00"))
         self.assertEqual(hub_resp.context["total_revenue"], Decimal("19000.00"))
         self.assertEqual(hub_resp.context["total_costs"], Decimal("650.00"))

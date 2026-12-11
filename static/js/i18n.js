@@ -1314,7 +1314,11 @@
     "Other / Mixed": "மற்றவை / கலப்பு",
     "Mixed / Local": "கலப்பு / உள்ளூர்",
     "Mark Delivered": "பிறந்தது எனக் குறி",
-    "7-Day Yield & Cost Trend": "7-நாள் மகசூல் & செலவு போக்கு"
+    "7-Day Yield & Cost Trend": "7-நாள் மகசூல் & செலவு போக்கு",
+    "Fish / Aquaculture": "மீன் வளர்ப்பு",
+    "Aquaculture / Fish Grow-out": "மீன் வளர்ப்பு",
+    "Fish / Prawn Harvest (kg)": "மீன் / இறால் அறுவடை (kg)",
+    "Fish / Fingerlings / Prawn Sale": "மீன் / குஞ்சு / இறால் விற்பனை"
   };
 
   const TA_PREFIXES = [

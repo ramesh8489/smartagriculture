@@ -211,6 +211,39 @@ SPECIES_META = {
             "Local Desi Duck",
         ],
     },
+    "fish": {
+        "label": "Fish / Aquaculture",
+        "tamil": "மீன் வளர்ப்பு",
+        "icon": "bi-tsunami",
+        "color": "info",
+        "badge": "Pond & Biofloc",
+        "default_yield": "fish_harvest_kg",
+        "birth_label": "Spawning / Stocking",
+        "gestation_days": 180,
+        "benchmark_tip": "DO > 5 mg/L • Water pH 7.0–8.5 • Ammonia < 0.05 ppm • Harvest cycle 5–7 months",
+        "housing_label": "Fish Pond / Biofloc Tank",
+        "common_vaccines": "Probiotics, Pond Lime / Zeolite, KMnO4 Dip",
+        "categories": [
+            ("Freshwater Carp Culture", "நன்னீர் கெண்டை மீன்", "Rohu, Catla & Mrigal polyculture in farm ponds"),
+            ("Biofloc / Tank Farming", "பயோஃப்ளாக் தொட்டி", "High-density GIFT Tilapia & Pangasius tanks"),
+            ("Murrel / Viral Fish", "விரால் மீன்", "High-value striped murrel (Channa striata) ponds"),
+            ("Fingerlings / Hatchery", "மீன் குஞ்சுகள்", "Fry & fingerling nursery rearing ponds"),
+            ("Ornamental Fish", "அலங்கார மீன்", "Koi, Goldfish, Guppy & Molly breeding tanks"),
+            ("Prawn / Shrimp Culture", "இறால் வளர்ப்பு", "Freshwater Scampi & Vannamei aquaculture"),
+        ],
+        "breeds": [
+            "Rohu",
+            "Catla",
+            "Mrigal",
+            "GIFT Tilapia",
+            "Striped Murrel (Viral)",
+            "Pangasius (Catfish)",
+            "Common Carp",
+            "Silver / Grass Carp",
+            "Freshwater Prawn (Scampi)",
+            "Ornamental Koi / Goldfish",
+        ],
+    },
 }
 
 
@@ -223,6 +256,7 @@ class LivestockGroup(models.Model):
         ("hen", "Hen / Poultry"),
         ("pig", "Pig / Swine"),
         ("duck", "Duck / Other"),
+        ("fish", "Fish / Aquaculture"),
     ]
     HEALTH_CHOICES = [
         ("healthy", "Healthy"),
@@ -263,6 +297,7 @@ class AnimalRecord(models.Model):
         ("breeding", "Breeding Stock"),
         ("layers", "Egg Layers"),
         ("broiler", "Broiler"),
+        ("aquaculture", "Aquaculture / Fish Grow-out"),
         ("dual", "Dual Purpose"),
     ]
     STATUS_CHOICES = [
@@ -305,6 +340,7 @@ class DailyYieldLog(models.Model):
         ("meat_live_weight_kg", "Live Weight / Meat Gain (kg)"),
         ("wool_kg", "Wool (kg)"),
         ("manure_kg", "Farmyard Manure (kg)"),
+        ("fish_harvest_kg", "Fish / Prawn Harvest (kg)"),
         ("offspring_count", "Chicks / Piglets / Kids Born"),
     ]
 
@@ -401,6 +437,7 @@ class LivestockSale(models.Model):
         ("milk", "Milk / Dairy Sale"),
         ("eggs", "Eggs / Hatchery Sale"),
         ("meat", "Meat / Dressed Weight Sale"),
+        ("fish", "Fish / Fingerlings / Prawn Sale"),
         ("manure", "Manure / Byproduct Sale"),
     ]
     PAYMENT_STATUS_CHOICES = [

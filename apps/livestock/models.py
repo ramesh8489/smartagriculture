@@ -1,5 +1,7 @@
+from datetime import date, timedelta
 from decimal import Decimal
 from django.db import models
+from django.db.models import Sum
 from apps.farmers.models import Farmer, Farm
 
 
@@ -464,3 +466,161 @@ class LivestockSale(models.Model):
 
     def __str__(self):
         return f"{self.get_sale_category_display()} - {self.buyer_name} (₹{self.total_amount})"
+
+
+class GrowOutBatch(models.Model):
+    """
+    Commercial stall-fed / grow-out bulk batch tracker (e.g., 50 Goats for 90 days,
+    1000 Broilers for 45 days, 30 Pigs for 180 days, or Fish Pond cycle) with full daily cost
+    and final Profit & Loss accounting.
+    """
+
+    STATUS_CHOICES = [
+        ("active", "Active Grow-Out"),
+        ("ready_for_sale", "Ready for Sale"),
+        ("sold_closed", "Sold & Closed"),
+    ]
+
+    farmer = models.ForeignKey(Farmer, on_delete=models.CASCADE, related_name="growout_batches")
+    group = models.ForeignKey(LivestockGroup, on_delete=models.SET_NULL, null=True, blank=True, related_name="growout_batches")
+    species = models.CharField(max_length=30, choices=LivestockGroup.ANIMAL_TYPE_CHOICES, default="goat")
+    breed = models.CharField(max_length=100, blank=True)
+    batch_name = models.CharField(max_length=180, help_text="e.g. 50 Stall-Fed Goats (90 Days) - Batch 1")
+    start_date = models.DateField(default=date.today)
+    target_days = models.PositiveIntegerField(default=90, help_text="Planned grow-out duration in days (e.g. 90 for 3 months)")
+    target_end_date = models.DateField(null=True, blank=True)
+
+    initial_count = models.PositiveIntegerField(default=50)
+    current_count = models.PositiveIntegerField(default=50)
+    initial_avg_weight_kg = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal("12.00"))
+    initial_purchase_cost = models.DecimalField(max_digits=12, decimal_places=2, help_text="Total bulk purchase cost (₹)")
+    setup_other_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"), help_text="Transport, shed prep, bedding (₹)")
+
+    status = models.CharField(max_length=25, choices=STATUS_CHOICES, default="active")
+    final_sale_date = models.DateField(null=True, blank=True)
+    final_sold_count = models.PositiveIntegerField(default=0)
+    final_total_weight_kg = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
+    final_sale_revenue = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    buyer_name = models.CharField(max_length=150, blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-start_date", "-created_at"]
+
+    def save(self, *args, **kwargs):
+        if not self.target_end_date and self.start_date and self.target_days:
+            self.target_end_date = self.start_date + timedelta(days=self.target_days)
+        if not self.pk and self.current_count == 50 and self.initial_count != 50:
+            self.current_count = self.initial_count
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.batch_name} ({self.current_count}/{self.initial_count})"
+
+    def get_pnl_summary(self):
+        """Computes full daily cost breakdown, weight gain, break-even price, and Net Profit/Loss."""
+        logs = self.daily_logs.all()
+        agg = logs.aggregate(
+            feed_cost=Sum("feed_cost"),
+            feed_qty=Sum("feed_qty_kg"),
+            labor_cost=Sum("labor_cost"),
+            med_cost=Sum("medicine_other_cost"),
+            partial_rev=Sum("partial_sale_revenue"),
+            mortality=Sum("mortality_count"),
+        )
+        feed_cost = agg["feed_cost"] or Decimal("0.00")
+        feed_qty = agg["feed_qty"] or Decimal("0.00")
+        labor_cost = agg["labor_cost"] or Decimal("0.00")
+        med_cost = agg["med_cost"] or Decimal("0.00")
+        partial_rev = agg["partial_rev"] or Decimal("0.00")
+        mortality = agg["mortality"] or 0
+
+        running_cost = feed_cost + labor_cost + med_cost
+        total_investment = (self.initial_purchase_cost or Decimal("0.00")) + (self.setup_other_cost or Decimal("0.00")) + running_cost
+        total_revenue = (self.final_sale_revenue or Decimal("0.00")) + partial_rev
+        net_profit = total_revenue - total_investment
+        roi_pct = round(float((net_profit / total_investment) * 100), 1) if total_investment > 0 else 0.0
+
+        initial_total_wt = Decimal(self.initial_count) * (self.initial_avg_weight_kg or Decimal("0.00"))
+        latest_wt_log = logs.filter(total_weight_kg__isnull=False).order_by("-log_date", "-created_at").first()
+        if self.status == "sold_closed" and self.final_total_weight_kg > 0:
+            latest_total_wt = self.final_total_weight_kg
+            latest_avg_wt = (
+                (self.final_total_weight_kg / Decimal(self.final_sold_count))
+                if self.final_sold_count > 0
+                else (self.initial_avg_weight_kg or Decimal("0.00"))
+            )
+        elif latest_wt_log:
+            latest_total_wt = latest_wt_log.total_weight_kg
+            latest_avg_wt = latest_wt_log.avg_weight_kg or (
+                (latest_total_wt / Decimal(self.current_count)) if self.current_count > 0 else Decimal("0.00")
+            )
+        else:
+            latest_total_wt = Decimal(self.current_count) * (self.initial_avg_weight_kg or Decimal("0.00"))
+            latest_avg_wt = self.initial_avg_weight_kg or Decimal("0.00")
+
+        weight_gain_kg = latest_total_wt - initial_total_wt
+        days_logged = logs.count()
+        days_elapsed = max(0, (date.today() - self.start_date).days)
+        progress_pct = min(100, round((days_elapsed / self.target_days) * 100)) if self.target_days > 0 else 0
+
+        avg_daily_cost = (running_cost / Decimal(days_logged)) if days_logged > 0 else Decimal("0.00")
+        break_even_per_head = (total_investment / Decimal(self.current_count)) if self.current_count > 0 else Decimal("0.00")
+        cost_per_kg = (total_investment / latest_total_wt) if latest_total_wt > 0 else Decimal("0.00")
+
+        return {
+            "feed_cost": feed_cost,
+            "feed_qty": feed_qty,
+            "labor_cost": labor_cost,
+            "med_cost": med_cost,
+            "running_cost": running_cost,
+            "purchase_cost": self.initial_purchase_cost or Decimal("0.00"),
+            "setup_cost": self.setup_other_cost or Decimal("0.00"),
+            "total_investment": total_investment,
+            "partial_revenue": partial_rev,
+            "final_revenue": self.final_sale_revenue or Decimal("0.00"),
+            "total_revenue": total_revenue,
+            "net_profit": net_profit,
+            "is_profitable": net_profit >= 0,
+            "roi_pct": roi_pct,
+            "mortality": mortality,
+            "initial_total_wt": initial_total_wt,
+            "latest_total_wt": latest_total_wt,
+            "latest_avg_wt": round(latest_avg_wt, 2),
+            "weight_gain_kg": weight_gain_kg,
+            "days_logged": days_logged,
+            "days_elapsed": days_elapsed,
+            "progress_pct": progress_pct,
+            "avg_daily_cost": round(avg_daily_cost, 2),
+            "break_even_per_head": round(break_even_per_head, 2),
+            "cost_per_kg": round(cost_per_kg, 2),
+        }
+
+
+class BatchDailyLog(models.Model):
+    """Day-by-day feed, labor, medicine, mortality, and weight tracking for a bulk grow-out batch."""
+
+    farmer = models.ForeignKey(Farmer, on_delete=models.CASCADE, related_name="batch_daily_logs")
+    batch = models.ForeignKey(GrowOutBatch, on_delete=models.CASCADE, related_name="daily_logs")
+    log_date = models.DateField(default=date.today)
+    feed_qty_kg = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal("0.00"))
+    feed_cost = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
+    labor_cost = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
+    medicine_other_cost = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
+    avg_weight_kg = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, help_text="Average weight per animal/bird today (kg)")
+    total_weight_kg = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, help_text="Auto-calculated if avg weight is entered")
+    mortality_count = models.PositiveIntegerField(default=0)
+    partial_sale_revenue = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
+    notes = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-log_date", "-created_at"]
+
+    @property
+    def daily_expense(self):
+        return (self.feed_cost or Decimal("0.00")) + (self.labor_cost or Decimal("0.00")) + (self.medicine_other_cost or Decimal("0.00"))
+
+    def __str__(self):
+        return f"{self.batch.batch_name} ({self.log_date}) - ₹{self.daily_expense}"

@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+{% block title %}{{ batch.batch_name }} — P&amp;L Tracker | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<!-- Top Navigation Strip -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div class="d-flex gap-2">
+    <a href="{% url 'livestock:batch_list' %}" class="btn btn-sm btn-outline-secondary bg-white">
+      <i class="bi bi-arrow-left"></i> <span data-ta="அனைத்து தொகுதிகளும்">All Batches</span>
+    </a>
+    <a href="{% url 'livestock:species' batch.species %}" class="btn btn-sm btn-outline-success bg-white">
+      {{ batch.get_species_display }} Portal
+    </a>
+  </div>
+  <span class="badge {% if batch.status == 'sold_closed' %}bg-dark text-white{% else %}bg-success-subtle text-success border{% endif %} px-3 py-2">
+    {{ batch.get_status_display }} &bull; Day {{ pnl.days_elapsed }} / {{ batch.target_days }}
+  </span>
+</div>
+
+<!-- HERO PROFIT & LOSS VERDICT BANNER -->
+<div class="card shadow-sm mb-4 {% if batch.status == 'sold_closed' %}{% if pnl.is_profitable %}border-success{% else %}border-danger{% endif %}{% else %}border-success{% endif %}" style="border-width: 2px;">
+  <div class="card-body p-4">
+    <div class="row g-3 align-items-center">
+      <div class="col-lg-7">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+          <h3 class="fw-bold mb-0">{{ batch.batch_name }}</h3>
+          {% if batch.breed %}<span class="badge bg-light text-dark border">{{ batch.breed }}</span>{% endif %}
+        </div>
+        <div class="small text-muted mb-3">
+          Started: <strong>{{ batch.start_date|date:"d M Y" }}</strong> &bull;
+          Target End: <strong>{{ batch.target_end_date|date:"d M Y" }}</strong> ({{ batch.target_days }} days) &bull;
+          Alive: <strong>{{ batch.current_count }} / {{ batch.initial_count }}</strong> (Mortality: {{ pnl.mortality }})
+        </div>
+        <div class="progress mb-2" style="height: 10px;">
+          <div class="progress-bar bg-success" style="width: {{ pnl.progress_pct }}%;">{{ pnl.progress_pct }}%</div>
+        </div>
+        <div class="small text-muted">
+          {% if batch.status == 'sold_closed' %}
+            Sold to <strong>{{ batch.buyer_name }}</strong> on {{ batch.final_sale_date|date:"d M Y" }} &bull; Final Weight: <strong>{{ pnl.latest_total_wt|floatformat:1 }} kg</strong> (+{{ pnl.weight_gain_kg|floatformat:1 }} kg gain)
+          {% else %}
+            Break-even selling target right now: <strong class="text-dark">₹{{ pnl.break_even_per_head|floatformat:0 }} / animal</strong> or <strong class="text-dark">₹{{ pnl.cost_per_kg|floatformat:0 }} / kg</strong> to cover all costs.
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-5 text-lg-end">
+        {% if batch.status == 'sold_closed' %}
+          <div class="p-3 rounded {% if pnl.is_profitable %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %}">
+            <div class="small fw-bold text-uppercase" data-ta="இறுதி நிகர லாபம் / நட்டம்">
+              {% if pnl.is_profitable %}FINAL NET PROFIT{% else %}FINAL NET LOSS{% endif %}
+            </div>
+            <div class="display-6 fw-bold mb-0">
+              {% if pnl.is_profitable %}+{% endif %}₹{{ pnl.net_profit|floatformat:0 }}
+            </div>
+            <div class="small fw-semibold">
+              ROI: {{ pnl.roi_pct }}% &bull; Cost/kg: ₹{{ pnl.cost_per_kg|floatformat:1 }}
+            </div>
+          </div>
+        {% else %}
+          <div class="p-3 rounded bg-light border">
+            <div class="small fw-bold text-uppercase text-muted" data-ta="இதுவரை மொத்த முதலீடு & செலவு">Total Invested So Far</div>
+            <div class="display-6 fw-bold text-dark mb-0">₹{{ pnl.total_investment|floatformat:0 }}</div>
+            <div class="small text-muted">
+              Avg Daily Cost: <strong>₹{{ pnl.avg_daily_cost|floatformat:0 }}/day</strong> &bull; {{ pnl.days_logged }} days logged
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- COMPLETE COST & WEIGHT BREAKDOWN STRIP -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="கொள்முதல் செலவு">Bulk Purchase</span>
+      <div class="value text-dark">₹{{ pnl.purchase_cost|floatformat:0 }}</div>
+      <div class="sub-metric text-muted">Setup: ₹{{ pnl.setup_cost|floatformat:0 }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="தீவனச் செலவு">Total Feed Cost</span>
+      <div class="value text-warning-emphasis">₹{{ pnl.feed_cost|floatformat:0 }}</div>
+      <div class="sub-metric text-muted">{{ pnl.feed_qty|floatformat:1 }} kg fed</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="தொழிலாளர் கூலி">Total Labor Cost</span>
+      <div class="value text-primary">₹{{ pnl.labor_cost|floatformat:0 }}</div>
+      <div class="sub-metric text-muted">Med/Other: ₹{{ pnl.med_cost|floatformat:0 }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="எடை வளர்ச்சி">Weight Growth</span>
+      <div class="value text-info">{{ pnl.latest_total_wt|floatformat:1 }} <span class="fs-6 fw-normal">kg</span></div>
+      <div class="sub-metric text-success">+{{ pnl.weight_gain_kg|floatformat:1 }} kg ({{ pnl.latest_avg_wt }} kg/hd)</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="மொத்த செலவு">Total Cost</span>
+      <div class="value text-danger">₹{{ pnl.total_investment|floatformat:0 }}</div>
+      <div class="sub-metric text-muted">₹{{ pnl.cost_per_kg|floatformat:1 }}/kg produced</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="விற்பனை வருவாய்">Sales Revenue</span>
+      <div class="value text-success">₹{{ pnl.total_revenue|floatformat:0 }}</div>
+      <div class="sub-metric {% if pnl.is_profitable %}text-success{% else %}text-danger{% endif %} fw-semibold">
+        P&amp;L: {% if pnl.is_profitable %}+{% endif %}₹{{ pnl.net_profit|floatformat:0 }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FORMS ROW: DAILY ENTRY + FINAL SALE CLOSURE -->
+{% if batch.status != 'sold_closed' %}
+<div class="row g-4 mb-4">
+  <!-- Daily Feed / Labor / Weight Log -->
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white">
+        <h6 class="fw-bold mb-0"><i class="bi bi-calendar-plus text-success me-2"></i><span data-ta="இன்றைய தீவனம், கூலி & எடை பதிவு">Log Today's Feed, Labor, Medicine &amp; Weight</span></h6>
+      </div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-2">
+            <div class="col-6 col-md-4">
+              <label class="form-label small mb-1">Date</label>
+              {{ daily_form.log_date }}
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small mb-1">Feed Qty (kg)</label>
+              {{ daily_form.feed_qty_kg }}
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small mb-1">Feed Cost (₹)</label>
+              {{ daily_form.feed_cost }}
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small mb-1">Labor Cost (₹)</label>
+              {{ daily_form.labor_cost }}
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small mb-1">Medicine / Other (₹)</label>
+              {{ daily_form.medicine_other_cost }}
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small mb-1">Mortality Count</label>
+              {{ daily_form.mortality_count }}
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small mb-1">Avg Weight / Head (kg)</label>
+              {{ daily_form.avg_weight_kg }}
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small mb-1">Total Batch Weight (kg)</label>
+              {{ daily_form.total_weight_kg }}
+            </div>
+            <div class="col-12 col-md-4">
+              <label class="form-label small mb-1">Early Partial Sale (₹)</label>
+              {{ daily_form.partial_sale_revenue }}
+            </div>
+            <div class="col-12">
+              <label class="form-label small mb-1">Notes</label>
+              {{ daily_form.notes }}
+            </div>
+          </div>
+          {% if daily_form.errors %}
+            <div class="alert alert-danger mt-2 py-2 small">{{ daily_form.errors }}</div>
+          {% endif %}
+          <button type="submit" class="btn btn-primary-green w-100 mt-3">
+            <i class="bi bi-plus-circle me-1"></i> <span data-ta="இன்றைய செலவு & எடையைச் சேமி">Save Daily Entry &amp; Recalculate</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final Sale & Profit/Loss Closure -->
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100 border-dark">
+      <div class="card-header bg-dark text-white">
+        <h6 class="fw-bold mb-0 text-white"><i class="bi bi-cash-stack me-2 text-success"></i><span data-ta="இறுதி விற்பனை & லாப-நட்ட கணக்கு முடி">Final Batch Sale &amp; Close P&amp;L</span></h6>
+      </div>
+      <div class="card-body">
+        <p class="small text-muted mb-3">
+          When the 90-day / grow-out cycle finishes, enter your final selling revenue to lock in exact Net Profit or Loss.
+        </p>
+        <form method="post" action="{% url 'livestock:batch_sell' batch.pk %}">
+          {% csrf_token %}
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small mb-1">Sale Date</label>
+              {{ close_form.final_sale_date }}
+            </div>
+            <div class="col-6">
+              <label class="form-label small mb-1">Animals Sold</label>
+              {{ close_form.final_sold_count }}
+            </div>
+            <div class="col-6">
+              <label class="form-label small mb-1">Final Total Weight (kg)</label>
+              {{ close_form.final_total_weight_kg }}
+            </div>
+            <div class="col-6">
+              <label class="form-label small mb-1">Total Sale Revenue (₹)</label>
+              {{ close_form.final_sale_revenue }}
+            </div>
+            <div class="col-12">
+              <label class="form-label small mb-1">Buyer / Merchant Name</label>
+              {{ close_form.buyer_name }}
+            </div>
+            <div class="col-12">
+              <label class="form-label small mb-1">Final Notes</label>
+              {{ close_form.notes }}
+            </div>
+          </div>
+          <button type="submit" class="btn btn-dark w-100 mt-3">
+            <i class="bi bi-check2-circle text-success me-1"></i> <span data-ta="விற்பனை முடித்து லாப-நட்டம் காட்டு">Complete Sale &amp; Show Profit / Loss</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- CHARTS ROW -->
+{% if chart_data.has_data %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card p-3 shadow-sm h-100">
+      <h6 class="fw-bold mb-2"><i class="bi bi-bar-chart-stacked text-warning me-2"></i><span data-ta="தினசரி செலவு (தீவனம், கூலி, மருந்து)">Daily Expense Breakdown (₹)</span></h6>
+      <div style="position: relative; height: 220px;"><canvas id="batchExpenseChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card p-3 shadow-sm h-100">
+      <h6 class="fw-bold mb-2"><i class="bi bi-graph-up-arrow text-success me-2"></i><span data-ta="தொகுதி எடை வளர்ச்சி (கிலோ)">Batch Total Weight Growth (kg)</span></h6>
+      <div style="position: relative; height: 220px;"><canvas id="batchWeightChart"></canvas></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- DAY-BY-DAY COST & WEIGHT LEDGER -->
+<div class="card shadow-sm">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0"><i class="bi bi-table text-primary me-2"></i><span data-ta="தினசரி செலவு & எடைப் பதிவேடு">Day-by-Day Cost &amp; Weight Ledger</span></h6>
+    <span class="badge bg-light text-muted border">{{ daily_logs|length }} days logged</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Feed (kg / ₹)</th>
+          <th>Labor (₹)</th>
+          <th>Med / Other (₹)</th>
+          <th>Daily Total (₹)</th>
+          <th>Avg / Total Weight</th>
+          <th>Mortality</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in daily_logs %}
+        <tr>
+          <td class="fw-semibold">{{ log.log_date|date:"d M Y" }}</td>
+          <td>{{ log.feed_qty_kg }} kg &bull; <strong>₹{{ log.feed_cost|floatformat:0 }}</strong></td>
+          <td>₹{{ log.labor_cost|floatformat:0 }}</td>
+          <td>₹{{ log.medicine_other_cost|floatformat:0 }}</td>
+          <td><span class="badge bg-warning-subtle text-warning-emphasis fw-bold">₹{{ log.daily_expense|floatformat:0 }}</span></td>
+          <td>
+            {% if log.total_weight_kg %}
+              <strong>{{ log.total_weight_kg }} kg</strong>
+              {% if log.avg_weight_kg %}<span class="small text-muted">({{ log.avg_weight_kg }} kg/hd)</span>{% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td>{% if log.mortality_count > 0 %}<span class="badge bg-danger-subtle text-danger">-{{ log.mortality_count }}</span>{% else %}0{% endif %}</td>
+          <td class="small text-muted">{{ log.notes|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center py-4 text-muted">No daily entries logged yet. Add today's feed, labor &amp; weight above!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if chart_data.has_data %}
+{{ chart_data|json_script:"batch-chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const node = document.getElementById("batch-chart-data");
+  if (!node) return;
+  const d = JSON.parse(node.textContent);
+
+  const eCtx = document.getElementById("batchExpenseChart");
+  if (eCtx) {
+    new Chart(eCtx, {
+      type: "bar",
+      data: {
+        labels: d.labels,
+        datasets: [
+          { label: "Feed (₹)", data: d.feed, backgroundColor: "#f59e0b" },
+          { label: "Labor (₹)", data: d.labor, backgroundColor: "#0284c7" },
+          { label: "Med/Other (₹)", data: d.med, backgroundColor: "#dc2626" }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+    });
+  }
+
+  const wCtx = document.getElementById("batchWeightChart");
+  if (wCtx) {
+    new Chart(wCtx, {
+      type: "line",
+      data: {
+        labels: d.labels,
+        datasets: [{ label: "Total Batch Weight (kg)", data: d.weights, borderColor: "#166534", backgroundColor: "rgba(34,197,94,0.15)", fill: true, tension: 0.3 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: false } } }
+    });
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -218,3 +218,100 @@ class AdvancedLivestockTests(TestCase):
             self.c_other.post(reverse("livestock:breeding_complete", kwargs={"pk": breed.pk})).status_code,
             404,
         )
+
+    def test_bulk_growout_batch_daily_logs_and_final_profit_loss(self):
+        from .models import GrowOutBatch
+
+        # 1. Create a 50-Goat 90-day batch
+        create_resp = self.c.post(
+            reverse("livestock:batch_add") + "?species=goat",
+            {
+                "species": "goat",
+                "breed": "Tellicherry",
+                "batch_name": "50 Aadu Stall-Fed Batch",
+                "start_date": "2026-09-01",
+                "target_days": 90,
+                "initial_count": 50,
+                "initial_avg_weight_kg": "10.00",
+                "initial_purchase_cost": "250000.00",
+                "setup_other_cost": "10000.00",
+            },
+        )
+        self.assertEqual(create_resp.status_code, 302)
+        batch = GrowOutBatch.objects.get(batch_name="50 Aadu Stall-Fed Batch")
+        self.assertEqual(batch.current_count, 50)
+
+        # 2. Log daily food cost, labor cost, medicine cost, weight & mortality
+        detail_url = reverse("livestock:batch_detail", kwargs={"pk": batch.pk})
+        r1 = self.c.post(
+            detail_url,
+            {
+                "log_date": "2026-09-01",
+                "feed_qty_kg": "45.00",
+                "feed_cost": "900.00",
+                "labor_cost": "400.00",
+                "medicine_other_cost": "200.00",
+                "avg_weight_kg": "10.50",
+                "mortality_count": 0,
+                "partial_sale_revenue": "0.00",
+            },
+        )
+        self.assertEqual(r1.status_code, 302)
+
+        r2 = self.c.post(
+            detail_url,
+            {
+                "log_date": "2026-10-01",
+                "feed_qty_kg": "55.00",
+                "feed_cost": "1100.00",
+                "labor_cost": "400.00",
+                "medicine_other_cost": "0.00",
+                "avg_weight_kg": "14.00",
+                "mortality_count": 1,
+                "partial_sale_revenue": "0.00",
+            },
+        )
+        self.assertEqual(r2.status_code, 302)
+
+        batch.refresh_from_db()
+        self.assertEqual(batch.current_count, 49)
+        pnl = batch.get_pnl_summary()
+        self.assertEqual(pnl["running_cost"], Decimal("3000.00"))
+        self.assertEqual(pnl["total_investment"], Decimal("263000.00"))
+        self.assertEqual(pnl["latest_avg_wt"], Decimal("14.00"))
+
+        # Check visibility on batch_list and goat workspace
+        list_resp = self.c.get(reverse("livestock:batch_list"))
+        self.assertContains(list_resp, "50 Aadu Stall-Fed Batch")
+        goat_ws = self.c.get(reverse("livestock:species", kwargs={"species": "goat"}))
+        self.assertContains(goat_ws, "50 Aadu Stall-Fed Batch")
+
+        # 3. Close batch with final sale and verify instant Profit / Loss calculation
+        sell_url = reverse("livestock:batch_sell", kwargs={"pk": batch.pk})
+        sell_resp = self.c.post(
+            sell_url,
+            {
+                "final_sale_date": "2026-11-30",
+                "final_sold_count": 49,
+                "final_total_weight_kg": "1176.00",
+                "final_sale_revenue": "420000.00",
+                "buyer_name": "Madurai Livestock Trader",
+                "notes": "Sold all 49 goats after 90-day stall-fed cycle",
+            },
+        )
+        self.assertEqual(sell_resp.status_code, 302)
+
+        batch.refresh_from_db()
+        self.assertEqual(batch.status, "sold_closed")
+        final_pnl = batch.get_pnl_summary()
+        self.assertEqual(final_pnl["total_revenue"], Decimal("420000.00"))
+        self.assertEqual(final_pnl["net_profit"], Decimal("157000.00"))
+        self.assertTrue(final_pnl["is_profitable"])
+
+        detail_resp = self.c.get(detail_url)
+        self.assertContains(detail_resp, "Net Profit")
+        self.assertContains(detail_resp, "157000")
+
+        # 4. Ownership isolation
+        self.assertEqual(self.c_other.get(detail_url).status_code, 404)
+        self.assertEqual(self.c_other.post(sell_url).status_code, 404)

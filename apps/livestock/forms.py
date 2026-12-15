@@ -8,6 +8,8 @@ from .models import (
     BreedingRecord,
     VaccinationSchedule,
     LivestockSale,
+    GrowOutBatch,
+    BatchDailyLog,
     SPECIES_META,
 )
 
@@ -260,3 +262,73 @@ class LivestockSaleForm(forms.ModelForm):
         elif species in ("goat", "sheep", "pig") and not self.instance.pk:
             self.initial.setdefault("sale_category", "live_animal")
             self.initial.setdefault("unit_label", "heads / kg")
+
+
+class GrowOutBatchForm(forms.ModelForm):
+    class Meta:
+        model = GrowOutBatch
+        fields = [
+            "species", "breed", "group", "batch_name",
+            "start_date", "target_days", "initial_count",
+            "initial_avg_weight_kg", "initial_purchase_cost", "setup_other_cost", "notes",
+        ]
+        widgets = {
+            "start_date": forms.DateInput(attrs={"type": "date"}),
+            "notes": forms.Textarea(attrs={"rows": 2}),
+        }
+
+    def __init__(self, *args, farmer=None, species=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style(self)
+        if farmer is not None:
+            grp_qs = LivestockGroup.objects.filter(farmer=farmer)
+            if species in SPECIES_META:
+                grp_qs = grp_qs.filter(animal_type=species)
+            self.fields["group"].queryset = grp_qs
+        self.fields["group"].required = False
+        if species in SPECIES_META and not self.instance.pk:
+            self.initial.setdefault("species", species)
+            if species == "hen":
+                self.initial.setdefault("target_days", 45)
+                self.initial.setdefault("initial_count", 500)
+                self.initial.setdefault("initial_avg_weight_kg", Decimal("0.05"))
+            elif species == "fish":
+                self.initial.setdefault("target_days", 180)
+                self.initial.setdefault("initial_count", 1000)
+                self.initial.setdefault("initial_avg_weight_kg", Decimal("0.02"))
+            elif species == "pig":
+                self.initial.setdefault("target_days", 180)
+                self.initial.setdefault("initial_count", 20)
+                self.initial.setdefault("initial_avg_weight_kg", Decimal("10.00"))
+
+
+class BatchDailyLogForm(forms.ModelForm):
+    class Meta:
+        model = BatchDailyLog
+        fields = [
+            "log_date", "feed_qty_kg", "feed_cost", "labor_cost",
+            "medicine_other_cost", "avg_weight_kg", "total_weight_kg",
+            "mortality_count", "partial_sale_revenue", "notes",
+        ]
+        widgets = {"log_date": forms.DateInput(attrs={"type": "date"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style(self)
+
+
+class BatchCloseSaleForm(forms.ModelForm):
+    class Meta:
+        model = GrowOutBatch
+        fields = ["final_sale_date", "final_sold_count", "final_total_weight_kg", "final_sale_revenue", "buyer_name", "notes"]
+        widgets = {
+            "final_sale_date": forms.DateInput(attrs={"type": "date"}),
+            "notes": forms.Textarea(attrs={"rows": 2}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style(self)
+        self.fields["final_sale_date"].required = True
+        self.fields["final_sale_revenue"].required = True
+        self.fields["buyer_name"].required = True

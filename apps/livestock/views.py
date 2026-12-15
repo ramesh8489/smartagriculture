@@ -2,12 +2,13 @@ from datetime import date, timedelta
 from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import transaction
 from django.db.models import Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.views import View
-from django.views.generic import CreateView, DeleteView, TemplateView, UpdateView
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
 
 from apps.farmers.models import log_activity
 from apps.farmers.permissions import FarmerOwnershipMixin, get_client_ip
@@ -18,6 +19,9 @@ from .forms import (
     BreedingRecordForm,
     VaccinationScheduleForm,
     LivestockSaleForm,
+    GrowOutBatchForm,
+    BatchDailyLogForm,
+    BatchCloseSaleForm,
 )
 from .models import (
     LivestockGroup,
@@ -26,6 +30,8 @@ from .models import (
     BreedingRecord,
     VaccinationSchedule,
     LivestockSale,
+    GrowOutBatch,
+    BatchDailyLog,
     SPECIES_META,
 )
 
@@ -156,6 +162,7 @@ class LivestockHubView(LoginRequiredMixin, FarmerOwnershipMixin, TemplateView):
             "net_profit": total_revenue - total_costs,
             "pending_vaccines_count": pending_vaccines.count(),
             "pending_deliveries_count": pending_deliveries.count(),
+            "active_batches_count": self.filter_by_owner(GrowOutBatch.objects.filter(status="active")).count(),
             "today": date.today(),
         })
         return ctx
@@ -226,6 +233,10 @@ class SpeciesWorkspaceView(LoginRequiredMixin, FarmerOwnershipMixin, TemplateVie
             "species_slug": sp,
             "meta": meta,
             "all_species": SPECIES_META,
+            "species_batches": [
+                {"batch": b, "pnl": b.get_pnl_summary()}
+                for b in self.filter_by_owner(GrowOutBatch.objects.filter(species=sp))[:6]
+            ],
             "selected_category": selected_category,
             "category_cards": category_cards,
             "breed_list": meta.get("breeds", []),
@@ -423,3 +434,160 @@ class LivestockSaleCreateView(_SpeciesFormMixin, LoginRequiredMixin, CreateView)
         log_activity(self.request.user, "CREATE", "LivestockSale", self.object.pk, self.object.buyer_name, ip_address=get_client_ip(self.request))
         messages.success(self.request, f"Livestock sale (₹{self.object.total_amount}) recorded.")
         return resp
+
+
+class BatchListView(LoginRequiredMixin, FarmerOwnershipMixin, ListView):
+    """Lists all bulk stall-fed / grow-out batches with live Profit & Loss summaries."""
+
+    model = GrowOutBatch
+    template_name = "livestock/batch_list.html"
+    context_object_name = "batches"
+
+    def get_queryset(self):
+        qs = self.filter_by_owner(GrowOutBatch.objects.all())
+        sp = self.request.GET.get("species", "").strip()
+        st = self.request.GET.get("status", "").strip()
+        if sp in SPECIES_META:
+            qs = qs.filter(species=sp)
+        if st in {"active", "ready_for_sale", "sold_closed"}:
+            qs = qs.filter(status=st)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        rows = []
+        total_invested = Decimal("0.00")
+        total_rev = Decimal("0.00")
+        for b in ctx["batches"]:
+            pnl = b.get_pnl_summary()
+            rows.append({"batch": b, "pnl": pnl})
+            total_invested += pnl["total_investment"]
+            total_rev += pnl["total_revenue"]
+        ctx.update({
+            "batch_rows": rows,
+            "total_invested": total_invested,
+            "total_revenue": total_rev,
+            "net_profit": total_rev - total_invested,
+            "species_choices": LivestockGroup.ANIMAL_TYPE_CHOICES,
+            "status_choices": GrowOutBatch.STATUS_CHOICES,
+            "current_species": self.request.GET.get("species", ""),
+            "current_status": self.request.GET.get("status", ""),
+        })
+        return ctx
+
+
+class BatchCreateView(_SpeciesFormMixin, LoginRequiredMixin, CreateView):
+    model = GrowOutBatch
+    form_class = GrowOutBatchForm
+    template_name = "livestock/form.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        label = ctx["species_meta"]["label"] if ctx["species_meta"] else "Livestock"
+        ctx["page_title"] = f"Start New {label} Bulk Batch (P&L Tracker)"
+        ctx["back_url"] = reverse("livestock:batch_list")
+        return ctx
+
+    def form_valid(self, form):
+        form.instance.farmer = self.request.user
+        form.instance.current_count = form.cleaned_data["initial_count"]
+        resp = super().form_valid(form)
+        log_activity(self.request.user, "CREATE", "GrowOutBatch", self.object.pk, self.object.batch_name, ip_address=get_client_ip(self.request))
+        messages.success(self.request, f"Bulk batch '{self.object.batch_name}' started! Log daily feed, labor, and weights below.")
+        return resp
+
+    def get_success_url(self):
+        return reverse("livestock:batch_detail", kwargs={"pk": self.object.pk})
+
+
+class BatchDetailView(LoginRequiredMixin, FarmerOwnershipMixin, DetailView):
+    """Single-screen Bulk Batch Daily Expense/Weight Tracker + Final Profit & Loss Statement."""
+
+    model = GrowOutBatch
+    template_name = "livestock/batch_detail.html"
+    context_object_name = "batch"
+
+    def get_queryset(self):
+        return self.filter_by_owner(GrowOutBatch.objects.all())
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        batch = self.object
+        pnl = batch.get_pnl_summary()
+        logs_asc = list(batch.daily_logs.order_by("log_date", "created_at"))
+        logs_desc = list(reversed(logs_asc))
+
+        ctx.update({
+            "pnl": pnl,
+            "daily_logs": logs_desc,
+            "daily_form": kwargs.get("daily_form") or BatchDailyLogForm(initial={"log_date": date.today()}),
+            "close_form": kwargs.get("close_form") or BatchCloseSaleForm(
+                initial={
+                    "final_sale_date": date.today(),
+                    "final_sold_count": batch.current_count,
+                    "final_total_weight_kg": pnl["latest_total_wt"],
+                }
+            ),
+            "species_meta": SPECIES_META.get(batch.species),
+            "chart_data": {
+                "labels": [l.log_date.strftime("%b %d") for l in logs_asc],
+                "feed": [float(l.feed_cost) for l in logs_asc],
+                "labor": [float(l.labor_cost) for l in logs_asc],
+                "med": [float(l.medicine_other_cost) for l in logs_asc],
+                "weights": [float(l.total_weight_kg or 0) for l in logs_asc],
+                "has_data": len(logs_asc) > 0,
+            },
+        })
+        return ctx
+
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        form = BatchDailyLogForm(request.POST)
+        if form.is_valid():
+            log = form.save(commit=False)
+            log.farmer = request.user
+            log.batch = self.object
+
+            if log.mortality_count > 0:
+                self.object.current_count = max(0, self.object.current_count - log.mortality_count)
+                self.object.save(update_fields=["current_count"])
+
+            if log.avg_weight_kg and not log.total_weight_kg:
+                log.total_weight_kg = round(log.avg_weight_kg * Decimal(self.object.current_count), 2)
+            elif log.total_weight_kg and not log.avg_weight_kg and self.object.current_count > 0:
+                log.avg_weight_kg = round(log.total_weight_kg / Decimal(self.object.current_count), 2)
+
+            log.save()
+            log_activity(
+                request.user, "CREATE", "BatchDailyLog", log.pk, self.object.batch_name,
+                details=f"Feed ₹{log.feed_cost}, Labor ₹{log.labor_cost}, Med ₹{log.medicine_other_cost}",
+                ip_address=get_client_ip(request),
+            )
+            messages.success(request, f"Logged {log.log_date} expenses (₹{log.daily_expense}) & weight.")
+            return redirect("livestock:batch_detail", pk=self.object.pk)
+
+        return self.render_to_response(self.get_context_data(daily_form=form))
+
+
+class BatchCloseSaleView(LoginRequiredMixin, FarmerOwnershipMixin, View):
+    """Finalizes bulk batch sale and displays exact Final Profit or Loss."""
+
+    def post(self, request, pk):
+        batch = get_object_or_404(self.filter_by_owner(GrowOutBatch.objects.all()), pk=pk)
+        form = BatchCloseSaleForm(request.POST, instance=batch)
+        if form.is_valid():
+            obj = form.save(commit=False)
+            obj.status = "sold_closed"
+            obj.save()
+            pnl = obj.get_pnl_summary()
+            verdict = f"Net Profit +₹{pnl['net_profit']:,.0f}" if pnl["is_profitable"] else f"Net Loss -₹{abs(pnl['net_profit']):,.0f}"
+            log_activity(
+                request.user, "UPDATE", "GrowOutBatch", obj.pk, obj.batch_name,
+                details=f"Batch sold to {obj.buyer_name} for ₹{obj.final_sale_revenue} ({verdict})",
+                ip_address=get_client_ip(request),
+            )
+            messages.success(request, f"Batch sold & closed! {verdict} (ROI: {pnl['roi_pct']}%).")
+        else:
+            messages.error(request, "Please fill all required final sale details.")
+        return redirect("livestock:batch_detail", pk=batch.pk)

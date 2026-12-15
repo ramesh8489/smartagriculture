@@ -31,6 +31,9 @@
     </div>
   </div>
   <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'livestock:batch_add' %}?species={{ species_slug }}" class="btn btn-sm btn-dark btn-quick-action">
+      <i class="bi bi-calculator"></i> <span data-ta="மொத்த தொகுதி (P&L)">+ Bulk Batch (P&amp;L)</span>
+    </a>
     <a href="{% url 'livestock:group_add' %}?species={{ species_slug }}{% if selected_category %}&sub_category={{ selected_category|urlencode }}{% endif %}" class="btn btn-sm btn-success btn-quick-action">
       <i class="bi bi-plus-circle"></i> <span data-ta="கொட்டகை / தொகுதி சேர்">Add Shed / Batch</span>
     </a>
@@ -97,6 +100,56 @@
     </div>
   </div>
 </div>
+
+{% if species_batches %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h5 class="mb-0 fw-bold">
+        <i class="bi bi-calculator text-success"></i>
+        <span data-ta="மொத்த வளர்ப்பு தொகுதிகள் (தினசரி செலவு &amp; லாபம்)">Bulk Grow-Out Batches (Daily Cost &amp; P&amp;L)</span>
+      </h5>
+      <div class="d-flex gap-2">
+        <a href="{% url 'livestock:batch_list' %}?species={{ species }}" class="btn btn-sm btn-outline-success" data-ta="அனைத்தையும் பார்">View All</a>
+        <a href="{% url 'livestock:batch_add' %}?species={{ species }}" class="btn btn-sm btn-success" data-ta="+ புதிய தொகுதி">+ New Batch</a>
+      </div>
+    </div>
+    <div class="row g-3">
+      {% for item in species_batches %}
+      <div class="col-12 col-md-6 col-xl-4">
+        <a href="{% url 'livestock:batch_detail' item.batch.pk %}" class="text-decoration-none text-dark">
+          <div class="border rounded-3 p-3 h-100 bg-light-subtle">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <div class="fw-bold">{{ item.batch.batch_name }}</div>
+              <span class="badge {% if item.batch.status == 'sold_closed' %}bg-secondary{% elif item.batch.status == 'ready_for_sale' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                {{ item.batch.get_status_display }}
+              </span>
+            </div>
+            <div class="small text-muted mb-2">
+              Day {{ item.pnl.days_elapsed }}/{{ item.batch.target_days }} &middot;
+              {{ item.batch.current_count }}/{{ item.batch.initial_count }} {{ meta.plural }}
+            </div>
+            <div class="progress mb-2" style="height: 6px;">
+              <div class="progress-bar bg-success" style="width: {{ item.pnl.progress_pct }}%"></div>
+            </div>
+            <div class="d-flex justify-content-between small">
+              <span>Invested: <strong>&#8377;{{ item.pnl.total_investment|floatformat:0 }}</strong></span>
+              <span class="{% if item.pnl.is_profitable %}text-success{% else %}text-danger{% endif %} fw-bold">
+                {% if item.batch.status == 'sold_closed' %}
+                  {% if item.pnl.is_profitable %}+{% endif %}&#8377;{{ item.pnl.net_profit|floatformat:0 }}
+                {% else %}
+                  &#8377;{{ item.pnl.break_even_per_head|floatformat:0 }}/head
+                {% endif %}
+              </span>
+            </div>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
 
 <!-- Interactive Categories & Breeds Inside This Species -->
 <div class="card shadow-sm mb-4">

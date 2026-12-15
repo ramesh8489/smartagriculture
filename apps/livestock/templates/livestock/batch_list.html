@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Bulk Grow-Out Batches & P&L | Smart FarmMgmt{% endblock %}
+
+{% block content %}
+<div class="dashboard-hero-banner d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">
+      <i class="bi bi-calculator text-success me-2"></i><span data-ta="மொத்த வளர்ப்பு தொகுதி & லாப-நட்ட கணக்கு">Bulk Grow-Out Batches &amp; Profit / Loss</span>
+    </h3>
+    <p class="text-muted mb-0 small" data-ta="உ-ம்: 50 ஆடு / 90 நாட்கள் பண்ணை வளர்ப்பு — தினசரி தீவனம், கூலி, எடை மற்றும் இறுதி விற்பனை லாப-நட்டம்.">
+      Track bulk stall-fed batches (e.g., 50 Goats / 90 Days) with daily feed, labor, weight gain, and final Profit &amp; Loss.
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'livestock:batch_add' %}" class="btn btn-sm btn-success btn-quick-action">
+      <i class="bi bi-plus-circle"></i> <span data-ta="புதிய மொத்த தொகுதி தொடங்கு">Start New Bulk Batch</span>
+    </a>
+    <a href="{% url 'livestock:hub' %}" class="btn btn-sm btn-outline-secondary btn-quick-action bg-white" data-ta="பின்செல்">All Livestock</a>
+  </div>
+</div>
+
+<!-- Overall Summary -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="மொத்த தொகுதிகள்">Total Batches</span>
+      <div class="value text-primary">{{ batch_rows|length }}</div>
+      <div class="sub-metric text-muted" data-ta="வளர்ப்பு சுழற்சிகள்">Grow-out cycles</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="மொத்த முதலீடு & செலவு">Total Invested</span>
+      <div class="value text-warning-emphasis">₹{{ total_invested|floatformat:0 }}</div>
+      <div class="sub-metric text-muted" data-ta="கொள்முதல் + தீவனம் + கூலி">Purchase + feed + labor</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="மொத்த விற்பனை">Total Sales Revenue</span>
+      <div class="value text-success">₹{{ total_revenue|floatformat:0 }}</div>
+      <div class="sub-metric text-muted" data-ta="விற்பனை வருவாய்">Realized income</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100">
+      <span class="label" data-ta="நிகர லாபம் / நட்டம்">Net Profit / Loss</span>
+      <div class="value {% if net_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+        {% if net_profit >= 0 %}+{% endif %}₹{{ net_profit|floatformat:0 }}
+      </div>
+      <div class="sub-metric text-muted" data-ta="அனைத்து தொகுதிகளும்">Across listed batches</div>
+    </div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4 shadow-sm">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-6 col-md-4">
+        <label class="form-label small mb-1" data-ta="கால்நடை வகை">Species</label>
+        <select name="species" class="form-select form-select-sm">
+          <option value="">All Species</option>
+          {% for code, label in species_choices %}
+            <option value="{{ code }}" {% if current_species == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-4">
+        <label class="form-label small mb-1" data-ta="நிலை">Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All Statuses</option>
+          {% for code, label in status_choices %}
+            <option value="{{ code }}" {% if current_status == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-sm btn-success flex-grow-1" data-ta="வடிகட்டு">Filter</button>
+        <a href="{% url 'livestock:batch_list' %}" class="btn btn-sm btn-outline-secondary" data-ta="மீட்டமை">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Batches Cards -->
+<div class="row g-3">
+  {% for row in batch_rows %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card card-hover h-100 shadow-sm">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <span class="badge bg-success-subtle text-success">{{ row.batch.get_species_display }}</span>
+          <span class="badge {% if row.batch.status == 'sold_closed' %}bg-dark text-white{% elif row.batch.status == 'ready_for_sale' %}bg-info-subtle text-info{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
+            {{ row.batch.get_status_display }}
+          </span>
+        </div>
+        <h5 class="fw-bold mb-1">{{ row.batch.batch_name }}</h5>
+        <div class="small text-muted mb-2">
+          Started {{ row.batch.start_date|date:"d M Y" }} &bull; Day {{ row.pnl.days_elapsed }} / {{ row.batch.target_days }}
+          &bull; <strong>{{ row.batch.current_count }}/{{ row.batch.initial_count }}</strong> head
+        </div>
+
+        <div class="progress mb-3" style="height: 6px;">
+          <div class="progress-bar bg-success" style="width: {{ row.pnl.progress_pct }}%;"></div>
+        </div>
+
+        <div class="row g-2 small py-2 px-2 rounded bg-light mb-3">
+          <div class="col-6"><span class="text-muted d-block">Total Invested</span><strong>₹{{ row.pnl.total_investment|floatformat:0 }}</strong></div>
+          <div class="col-6"><span class="text-muted d-block">Sales Revenue</span><strong class="text-primary">₹{{ row.pnl.total_revenue|floatformat:0 }}</strong></div>
+          <div class="col-6"><span class="text-muted d-block">Break-even / head</span><strong>₹{{ row.pnl.break_even_per_head|floatformat:0 }}</strong></div>
+          <div class="col-6">
+            <span class="text-muted d-block">Net P&amp;L</span>
+            <strong class="{% if row.pnl.is_profitable %}text-success{% else %}text-danger{% endif %}">
+              {% if row.pnl.is_profitable %}+{% endif %}₹{{ row.pnl.net_profit|floatformat:0 }}
+            </strong>
+          </div>
+        </div>
+
+        <div class="mt-auto">
+          <a href="{% url 'livestock:batch_detail' row.batch.pk %}" class="btn btn-sm btn-primary-green w-100">
+            <i class="bi bi-journal-check me-1"></i> <span data-ta="தினசரி பதிவு & லாப-நட்டம் பார்">Open Daily Log &amp; P&amp;L</span> &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="card p-5 text-center text-muted">
+      <i class="bi bi-calculator fs-1 opacity-50 d-block mb-2"></i>
+      <h6 class="fw-bold">No Bulk Grow-Out Batches Yet</h6>
+      <p class="small mb-3">Example: Start a "50 Stall-Fed Goats (90 Days)" batch to track daily feed, labor, weights, and final profit/loss.</p>
+      <a href="{% url 'livestock:batch_add' %}?species=goat" class="btn btn-sm btn-success align-self-center">+ Start 50-Goat / Bulk Batch</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

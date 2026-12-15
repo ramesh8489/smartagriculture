@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     
     <!-- Custom Design System -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261211j">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261211k">
 </head>
 <body>
 
@@ -91,6 +91,11 @@
             <li>
               <a class="dropdown-item fw-semibold" href="{% url 'livestock:hub' %}">
                 <i class="bi bi-grid-fill"></i> <span data-ta="அனைத்து கால்நடைகளும்">All Livestock Hub</span>
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item fw-semibold" href="{% url 'livestock:batch_list' %}">
+                <i class="bi bi-calculator"></i> <span data-ta="மொத்த தொகுதி (லாப-நட்டம்)">Bulk Batches (P&amp;L)</span>
               </a>
             </li>
             <li><hr class="dropdown-divider"></li>
@@ -402,7 +407,7 @@
 
 <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{% static 'js/i18n.js' %}?v=20261211j"></script>
-<script src="{% static 'js/pwa.js' %}?v=20261211j"></script>
+<script src="{% static 'js/i18n.js' %}?v=20261211k"></script>
+<script src="{% static 'js/pwa.js' %}?v=20261211k"></script>
 </body>
 </html>

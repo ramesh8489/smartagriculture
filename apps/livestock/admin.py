@@ -6,6 +6,8 @@ from .models import (
     BreedingRecord,
     VaccinationSchedule,
     LivestockSale,
+    GrowOutBatch,
+    BatchDailyLog,
 )
 
 
@@ -44,3 +46,15 @@ class VaccinationScheduleAdmin(admin.ModelAdmin):
 class LivestockSaleAdmin(admin.ModelAdmin):
     list_display = ("group", "sale_category", "buyer_name", "sale_date", "quantity", "total_amount", "payment_status")
     list_filter = ("sale_category", "payment_status", "sale_date")
+
+
+@admin.register(GrowOutBatch)
+class GrowOutBatchAdmin(admin.ModelAdmin):
+    list_display = ("batch_name", "species", "initial_count", "current_count", "target_days", "initial_purchase_cost", "final_sale_revenue", "status")
+    list_filter = ("species", "status")
+
+
+@admin.register(BatchDailyLog)
+class BatchDailyLogAdmin(admin.ModelAdmin):
+    list_display = ("batch", "log_date", "feed_cost", "labor_cost", "medicine_other_cost", "avg_weight_kg", "total_weight_kg", "mortality_count")
+    list_filter = ("log_date",)

@@ -16,4 +16,10 @@ urlpatterns = [
     path("vaccines/add/", views.VaccinationCreateView.as_view(), name="vaccine_add"),
     path("vaccines/<int:pk>/complete/", views.VaccinationCompleteView.as_view(), name="vaccine_complete"),
     path("sales/add/", views.LivestockSaleCreateView.as_view(), name="sale_add"),
+
+    # Bulk Grow-Out Batch & Daily P&L Tracker
+    path("batches/", views.BatchListView.as_view(), name="batch_list"),
+    path("batches/add/", views.BatchCreateView.as_view(), name="batch_add"),
+    path("batches/<int:pk>/", views.BatchDetailView.as_view(), name="batch_detail"),
+    path("batches/<int:pk>/sell/", views.BatchCloseSaleView.as_view(), name="batch_sell"),
 ]

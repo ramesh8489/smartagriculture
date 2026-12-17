@@ -7,6 +7,24 @@ import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+
+def _load_dotenv(env_path: Path) -> None:
+    """Load simple KEY=VALUE pairs from .env without overriding process env."""
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, val)
+
+
+_load_dotenv(BASE_DIR / ".env")
+
 # -------------------------------------------------------------------
 # SECURITY
 # -------------------------------------------------------------------
@@ -124,13 +142,17 @@ ASGI_APPLICATION = "farmmgmt.asgi.application"
 DATABASE_URL = os.environ.get("DATABASE_URL")
 if DATABASE_URL:
     import dj_database_url
+    _is_tx_pooler = ":6543" in DATABASE_URL
+    _default_max_age = 0 if _is_tx_pooler else int(os.environ.get("DJANGO_DB_CONN_MAX_AGE", "600"))
     DATABASES = {
         "default": dj_database_url.config(
             default=DATABASE_URL,
-            conn_max_age=600,
+            conn_max_age=_default_max_age,
             ssl_require=os.environ.get("DJANGO_DB_SSL_REQUIRE", "True").lower() in ("true", "1", "yes"),
         )
     }
+    if _is_tx_pooler or "pooler.supabase.com" in DATABASE_URL:
+        DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 elif os.environ.get("POSTGRES_DB") or os.environ.get("DJANGO_DB_ENGINE") == "postgresql":
     DATABASES = {
         "default": {
